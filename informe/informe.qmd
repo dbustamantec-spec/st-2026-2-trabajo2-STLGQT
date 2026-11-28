@@ -1,18 +1,27 @@
 ---
 title: "Trabajo 2: Modelos ARIMA en Series Temporales"
 subtitle: "Análisis para la toma de decisiones en Avícola Los Guaduales S.A."
-author: 
-  - Daniel Bustamante Cortés
-  - Andrés Felipe López Díaz
-  - Viviana Astrid León Orostegui
-date: "2026-11-29"
+lang: es
 format:
   html:
     toc: true
-    toc-depth: 3
-    number-sections: true
-    theme: cosmo
+    toc-location: left
     embed-resources: true
+    theme: flatly
 ---
 
-## 
+::: {style="margin-bottom: 2rem; line-height: 1.6;"}
+**Autores:** Daniel Bustamante Cortés, Andrés Felipe López Díaz y Viviana Astrid León Oróstegui.
+
+**Código de equipo:** STLGQT
+
+**Docente:** Juan Pablo Valencia Arango.
+
+Departamento de Estadística, Facultad de Ciencias<br> Universidad Nacional de Colombia, Sede Medellín.
+
+Noviembre 29, 2026.
+:::
+
+------------------------------------------------------------------------
+
+\newpage
