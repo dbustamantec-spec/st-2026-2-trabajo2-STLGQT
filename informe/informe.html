@@ -23,6 +23,41 @@ ul.task-list li input[type="checkbox"] {
 width: 0.8em;
 margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
 }
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+}
+pre.numberSource { margin-left: 3em; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -2171,7 +2206,14 @@ vertical-align: -.125em;
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article toc-left">
 <div id="quarto-sidebar-toc-left" class="sidebar toc-left">
-  
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Tabla de contenidos</h2>
+   
+  <ul>
+  <li><a href="#introducción" id="toc-introducción" class="nav-link active" data-scroll-target="#introducción">Introducción</a></li>
+  <li><a href="#las-tres-series-y-su-contexto" id="toc-las-tres-series-y-su-contexto" class="nav-link" data-scroll-target="#las-tres-series-y-su-contexto">Las tres series y su contexto</a></li>
+  </ul>
+</nav>
 </div>
 <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
 </div>
@@ -2205,6 +2247,122 @@ vertical-align: -.125em;
 <p>Noviembre 29, 2026.</p>
 </div>
 <hr>
+<div style="page-break-after: always;"></div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;../R/00-lectura.R&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;../R/01-transformacion.R&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;../R/02-integracion.R&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;../R/03-identificacion.R&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;../R/04-modelos.R&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;../R/05-validacion.R&quot;</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="introducción" class="level1">
+<h1>Introducción</h1>
+<p>El presente informe desarrolla el modelamiento y la predicción mediante la metodología de Box y Jenkins para tres series temporales clave de <strong>Avícola Los Guaduales S.A.</strong>:</p>
+<ol type="1">
+<li><strong>Serie 1</strong>: Ventas mensuales de pollo en canal a supermercados (millones de pesos corrientes).</li>
+<li><strong>Serie 2</strong>: Precio mayorista del pollo en canal (pesos por kilogramo).</li>
+<li><strong>Serie 3</strong>: Peso vivo promedio de las aves al sacrificio (gramos).</li>
+</ol>
+<p>El proyecto se ejecuta mediante las funciones definidas en la carpeta <code>R/</code>.</p>
+<hr>
+</section>
+<section id="las-tres-series-y-su-contexto" class="level1">
+<h1>Las tres series y su contexto</h1>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rutas de las 3 series:</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>ruta_s1 <span class="ot">&lt;-</span> <span class="st">&quot;../datos/STLGQT-serie-1.csv&quot;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>ruta_s2 <span class="ot">&lt;-</span> <span class="st">&quot;../datos/STLGQT-serie-2.csv&quot;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>ruta_s3 <span class="ot">&lt;-</span> <span class="st">&quot;../datos/STLGQT-serie-3.csv&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Se leen las 3 series</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>s1 <span class="ot">&lt;-</span> <span class="fu">leer_serie</span>(<span class="at">ruta =</span> ruta_s1, <span class="at">nombre_serie =</span> <span class="st">&quot;Ventas mensuales a supermercados&quot;</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;millones de pesos&quot;</span>, <span class="at">frecuencia_serie   =</span> <span class="st">&quot;mensual&quot;</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">cantidad_mide =</span> <span class="st">&quot;Ventas facturadas mensualmente en millones de pesos corrientes.&quot;</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">rasgo_determinante =</span> <span class="st">&quot;Nivel de ventas y persistencia a 60 días. Cobro diferido exige financiación al 1.9% mensual si se excede o inmoviliza capital si cae.&quot;</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>s2 <span class="ot">&lt;-</span> <span class="fu">leer_serie</span>(<span class="at">ruta =</span> ruta_s2, <span class="at">nombre_serie =</span> <span class="st">&quot;Precio mayorista del pollo&quot;</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;pesos por kilogramo&quot;</span>, <span class="at">frecuencia_serie =</span> <span class="st">&quot;semanal&quot;</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">cantidad_mide =</span> <span class="st">&quot;Precio mayorista promedio semanal por kilogramo de pollo entero.&quot;</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">rasgo_determinante =</span> <span class="st">&quot;Crecimiento semanal y persistencia a 8 semanas. Contratos fijos sobre 420 t/semana: subprecio genera costo de oportunidad; sobreprecio traslada clientes.&quot;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>s3 <span class="ot">&lt;-</span> <span class="fu">leer_serie</span>(<span class="at">ruta =</span> ruta_s3, <span class="at">nombre_serie =</span> <span class="st">&quot;Peso vivo promedio al sacrificio&quot;</span>,</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;gramos&quot;</span>, <span class="at">frecuencia_serie =</span> <span class="st">&quot;semanal&quot;</span>,</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">cantidad_mide =</span> <span class="st">&quot;Peso vivo promedio en gramos por ave entregada en la planta.&quot;</span>,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">rasgo_determinante =</span> <span class="st">&quot;Estabilidad del nivel frente al límite de 2650 g. Superar el umbral reduce la velocidad de línea 12% y exige turnos extra; recalibrar cuesta 380M.&quot;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Fichas técnicas</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>fichas_tecnicas <span class="ot">&lt;-</span> <span class="fu">rbind</span>(s1<span class="sc">$</span>ficha, s2<span class="sc">$</span>ficha, s3<span class="sc">$</span>ficha)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Tabla 1: Fichas técnicas verificadas mediante código R.</caption>
+<colgroup>
+<col style="width: 14%">
+<col style="width: 24%">
+<col style="width: 14%">
+<col style="width: 8%">
+<col style="width: 17%">
+<col style="width: 2%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 6%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Archivo</th>
+<th style="text-align: left;">Nombre</th>
+<th style="text-align: left;">Unidad</th>
+<th style="text-align: left;">Frecuencia</th>
+<th style="text-align: left;">Rango_Fechas</th>
+<th style="text-align: right;">T</th>
+<th style="text-align: right;">Minimo</th>
+<th style="text-align: right;">Maximo</th>
+<th style="text-align: right;">Media</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">STLGQT-serie-1.csv</td>
+<td style="text-align: left;">Ventas mensuales a supermercados</td>
+<td style="text-align: left;">millones de pesos</td>
+<td style="text-align: left;">mensual</td>
+<td style="text-align: left;">2013-10-01 a 2026-06-01</td>
+<td style="text-align: right;">153</td>
+<td style="text-align: right;">474</td>
+<td style="text-align: right;">3616.2</td>
+<td style="text-align: right;">1810.57</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">STLGQT-serie-2.csv</td>
+<td style="text-align: left;">Precio mayorista del pollo</td>
+<td style="text-align: left;">pesos por kilogramo</td>
+<td style="text-align: left;">semanal</td>
+<td style="text-align: left;">2022-12-26 a 2026-06-29</td>
+<td style="text-align: right;">184</td>
+<td style="text-align: right;">8410</td>
+<td style="text-align: right;">11618.0</td>
+<td style="text-align: right;">10526.31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">STLGQT-serie-3.csv</td>
+<td style="text-align: left;">Peso vivo promedio al sacrificio</td>
+<td style="text-align: left;">gramos</td>
+<td style="text-align: left;">semanal</td>
+<td style="text-align: left;">2023-05-01 a 2026-06-29</td>
+<td style="text-align: right;">166</td>
+<td style="text-align: right;">2250</td>
+<td style="text-align: right;">2562.0</td>
+<td style="text-align: right;">2412.59</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
 
 </main>
 <!-- /main column -->

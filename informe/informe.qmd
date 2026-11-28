@@ -25,3 +25,59 @@ Noviembre 29, 2026.
 ------------------------------------------------------------------------
 
 \newpage
+
+```{r}
+source("../R/00-lectura.R")
+source("../R/01-transformacion.R")
+source("../R/02-integracion.R")
+source("../R/03-identificacion.R")
+source("../R/04-modelos.R")
+source("../R/05-validacion.R")
+```
+
+# Introducción
+
+El presente informe desarrolla el modelamiento y la predicción mediante la metodología de Box y Jenkins para tres series temporales clave de **Avícola Los Guaduales S.A.**:
+
+1.  **Serie 1**: Ventas mensuales de pollo en canal a supermercados (millones de pesos corrientes).
+2.  **Serie 2**: Precio mayorista del pollo en canal (pesos por kilogramo).
+3.  **Serie 3**: Peso vivo promedio de las aves al sacrificio (gramos).
+
+El proyecto se ejecuta mediante las funciones definidas en la carpeta `R/`.
+
+------------------------------------------------------------------------
+
+# Las tres series y su contexto
+
+```{r}
+# Rutas de las 3 series:
+ruta_s1 <- "../datos/STLGQT-serie-1.csv"
+ruta_s2 <- "../datos/STLGQT-serie-2.csv"
+ruta_s3 <- "../datos/STLGQT-serie-3.csv"
+
+# Se leen las 3 series
+s1 <- leer_serie(ruta = ruta_s1, nombre_serie = "Ventas mensuales a supermercados",
+  unidad_medida = "Millones de pesos", frecuencia_serie   = "Mensual",
+  cantidad_mide = "Ventas facturadas mensualmente en millones de pesos corrientes.",
+  rasgo_determinante = "Nivel de ventas y persistencia a 60 días. Cobro diferido exige financiación al 1.9% mensual si se excede o inmoviliza capital si cae.")
+
+s2 <- leer_serie(ruta = ruta_s2, nombre_serie = "Precio mayorista del pollo",
+  unidad_medida = "Pesos por kilogramo", frecuencia_serie = "Semanal",
+  cantidad_mide = "Precio mayorista promedio semanal por kilogramo de pollo entero.",
+  rasgo_determinante = "Crecimiento semanal y persistencia a 8 semanas. Contratos fijos sobre 420 t/semana: subprecio genera costo de oportunidad; sobreprecio traslada clientes."
+)
+
+s3 <- leer_serie(ruta = ruta_s3, nombre_serie = "Peso vivo promedio al sacrificio",
+  unidad_medida = "Gramos", frecuencia_serie = "Semanal",
+  cantidad_mide = "Peso vivo promedio en gramos por ave entregada en la planta.",
+  rasgo_determinante = "Estabilidad del nivel frente al límite de 2650 g. Superar el umbral reduce la velocidad de línea 12% y exige turnos extra; recalibrar cuesta 380M."
+)
+
+# Fichas técnicas
+fichas_tecnicas <- rbind(s1$ficha, s2$ficha, s3$ficha)
+```
+
+```{r, tabla1, echo=FALSE}
+kable(fichas_tecnicas[, c("Archivo", "Nombre", "Unidad", "Frecuencia", "Rango_Fechas", "T", "Minimo", "Maximo", "Media")],
+      caption = "Tabla 1: Fichas técnicas verificadas mediante código R.")
+```
