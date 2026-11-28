@@ -1,7 +1,6 @@
 library(kableExtra)
 leer_serie <- function(ruta, nombre_serie, unidad_medida, 
-                       frecuencia_serie, cantidad_mide = "", 
-                       rasgo_determinante = "", ...){
+                       frecuencia_serie){
   datos <- read.csv(ruta, stringsAsFactors = FALSE)
   colnames(datos) <- c("fecha", "valor")
   datos$fecha <- as.Date(datos$fecha)
@@ -22,8 +21,6 @@ leer_serie <- function(ruta, nombre_serie, unidad_medida,
     Minimo = round(min_val, 2),
     Maximo= round(max_val, 2),
     Media = round(media_val, 2),
-    Cantidad_Mide = cantidad_mide,
-    Rasgo_Determinante = rasgo_determinante,
     stringsAsFactors= FALSE
   )
   

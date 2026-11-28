@@ -27,6 +27,10 @@ Noviembre 29, 2026.
 \newpage
 
 ```{r}
+library(patchwork)
+```
+
+```{r}
 source("../R/00-lectura.R")
 source("../R/01-transformacion.R")
 source("../R/02-integracion.R")
@@ -57,27 +61,49 @@ ruta_s3 <- "../datos/STLGQT-serie-3.csv"
 
 # Se leen las 3 series
 s1 <- leer_serie(ruta = ruta_s1, nombre_serie = "Ventas mensuales a supermercados",
-  unidad_medida = "Millones de pesos", frecuencia_serie   = "Mensual",
-  cantidad_mide = "Ventas facturadas mensualmente en millones de pesos corrientes.",
-  rasgo_determinante = "Nivel de ventas y persistencia a 60 días. Cobro diferido exige financiación al 1.9% mensual si se excede o inmoviliza capital si cae.")
+  unidad_medida = "Millones de pesos", frecuencia_serie   = "Mensual")
 
 s2 <- leer_serie(ruta = ruta_s2, nombre_serie = "Precio mayorista del pollo",
-  unidad_medida = "Pesos por kilogramo", frecuencia_serie = "Semanal",
-  cantidad_mide = "Precio mayorista promedio semanal por kilogramo de pollo entero.",
-  rasgo_determinante = "Crecimiento semanal y persistencia a 8 semanas. Contratos fijos sobre 420 t/semana: subprecio genera costo de oportunidad; sobreprecio traslada clientes."
-)
+  unidad_medida = "Pesos por kilogramo", frecuencia_serie = "Semanal")
 
 s3 <- leer_serie(ruta = ruta_s3, nombre_serie = "Peso vivo promedio al sacrificio",
-  unidad_medida = "Gramos", frecuencia_serie = "Semanal",
-  cantidad_mide = "Peso vivo promedio en gramos por ave entregada en la planta.",
-  rasgo_determinante = "Estabilidad del nivel frente al límite de 2650 g. Superar el umbral reduce la velocidad de línea 12% y exige turnos extra; recalibrar cuesta 380M."
-)
+  unidad_medida = "Gramos", frecuencia_serie = "Semanal")
 
 # Fichas técnicas
 fichas_tecnicas <- rbind(s1$ficha, s2$ficha, s3$ficha)
 ```
 
+## Fichas técnicas de las series
+
 ```{r, tabla1, echo=FALSE}
 kable(fichas_tecnicas[, c("Archivo", "Nombre", "Unidad", "Frecuencia", "Rango_Fechas", "T", "Minimo", "Maximo", "Media")],
       caption = "Tabla 1: Fichas técnicas verificadas mediante código R.")
 ```
+
+## Lectura del contexto y rasgos de evolución
+
+Para la serie 1:
+
+**Unidad:** Millones de pesos corrientes mensuales.
+
+**Cantidad que mide:** El monto facturado mensualmente a las cadenas de supermercados.
+
+**Rasgo que pesa en la decisión:** El nivel y el crecimiento de las ventas determinan el flujo de caja y la cartera a 60 días; si las ventas crecen más de lo esperado se necesita financiación adicional al 1.9 % mensual, y si bajan se inmoviliza capital en inventario congelado. La tendencia es tan importante como el nivel mismo para planear el capital de trabajo.
+
+Para la serie 2:
+
+**Unidad:** Pesos por kilogramo, promedio semanal.
+
+**Cantidad que mide:** El precio de mercado al que se negocia el pollo en canal cada semana.
+
+**Rasgo que pesa en la decisión:** La **persistencia de los cambios de precio** es clave: si un aumento es transitorio no conviene subir el precio del contrato, pero si es persistente hay que ajustarlo para no dejar de ganar dinero ni perder clientes. Un error de pronóstico afecta los ingresos sobre unas 420 toneladas semanales, por lo que la duración de los choques importa más que solo el nivel.
+
+Para la serie 3:
+
+**Unidad:** Gramos por ave, promedio semanal.
+
+**Cantidad que mide:** El peso de las aves que llegan cada semana a la planta de beneficio.
+
+**Rasgo que pesa en la decisión:** El nivel absoluto del peso respecto del umbral de 2.650 g es lo decisivo: superarlo reduce la productividad y genera costos adicionales, mientras que una recalibración cuesta 380 millones de pesos y requiere planificación con cinco semanas de antelación. Lo que importa no es tanto cuánto cambia, sino si se mantiene por encima del límite crítico.
+
+# Escala y estabilización de la varianza
