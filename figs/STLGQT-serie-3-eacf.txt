@@ -1,0 +1,8 @@
+AR/MA
+  0 1 2 3 4 5
+0 x o o o x x
+1 o x o o o o
+2 x o o o o o
+3 x x x o o o
+4 x x x x o o
+5 x x x o o o
