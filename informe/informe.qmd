@@ -1021,7 +1021,7 @@ En el gráfico cuantil-cuantil (QQ-plot), los cuantiles muestrales de los residu
 
 2.  **Estadístico de prueba, fórmula y distribución:**
 
-    \$\$\\text{JB} = \\frac{N}{6}\\left(\\hat{S}\^2 + \\frac{(\\hat{K} - 3)\^2}{4}\\right)\$\$
+    \$\\text{JB} = \\frac{N}{6}\\left(\\hat{S}\^2 + \\frac{(\\hat{K} - 3)\^2}{4}\\right)\$\$
 
     donde $N = 183$ es el tamaño de la serie diferenciada, $\hat{S}$ es el coeficiente de asimetría muestral y $\hat{K}$ es la curtosis muestral. Bajo $H_0$, el estadístico sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = 2$ grados de libertad.
 
@@ -1086,6 +1086,206 @@ En el gráfico cuantil-cuantil (QQ-plot), los cuantiles muestrales de los residu
 
 **Lo que no afecta:** El rechazo de normalidad no invalida el modelo elegido. La consistencia e insesgadez de los estimadores ($\hat{\phi}_1, \hat{\beta}_0, \hat{\beta}_1$), la validez asintótica de las pruebas $t$ y de Ljung-Box (respaldadas por el Teorema Central del Límite para $T = 166$), y la optimalidad del pronóstico puntual en términos de mínimo error cuadrático medio dependen de que los residuos sean ruido blanco de media cero y varianza constante (propiedades ya verificadas en el punto anterior), no de la distribución gaussiana.
 
-```{r}
+## Sobreajuste
 
+```{r}
+sa1 <-  sobreajuste(diff(log(s1$datos$valor)), c(1,1,0), include.mean = TRUE)
+sa1$ar_extra;sa1$ma_extra
+```
+
+#### Sobreajuste autorregresivo: modelo $\text{ARIMA}(2, 1, 0)$ con constante (prueba $t$ para $\phi_2$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \phi_2 = 0$ (el segundo parámetro autorregresivo añadido es nulo y no aporta mejora significativa sobre el modelo $\text{ARIMA}(1, 1, 0)$).
+
+    - $H_1: \phi_2 \neq 0$ (el segundo parámetro autorregresivo es significativo; el modelo base estaría subespecificado en su parte AR).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\phi}_2}{\text{ee}(\hat{\phi}_2)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (con nivel de significancia $\alpha = 0.05$).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\phi}_2 = 0.1294$ y $\text{ee}(\hat{\phi}_2) = 0.0813$, se obtiene:
+
+    - $t_{\text{obs}} = 1.5907$
+
+    - $\text{valor } p = 0.1117$
+
+5.  **Decisión:** Como $\vert{}1.5907\vert{} \le 1.96$ (y $\text{valor } p = 0.1117 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura sobre el modelo elegido:** El parámetro adicional $\phi_2$ resulta estadísticamente no significativo, lo que confirma que no existe dinámica autorregresiva de segundo orden sin capturar en la Serie 1.
+
+#### Sobreajuste de promedio móvil: modelo $\text{ARIMA}(1, 1, 1)$ con constante (prueba $t$ para $\theta_1$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \theta_1 = 0$ (el parámetro de promedio móvil de primer orden añadido es nulo y no mejora el ajuste del modelo $\text{ARIMA}(1, 1, 0)$).
+
+    - $H_1: \theta_1 \neq 0$ (el parámetro de promedio móvil es significativo; el modelo base estaría subespecificado en su parte MA).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\theta}_1}{\text{ee}(\hat{\theta}_1)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (con nivel de significancia $\alpha = 0.05$).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\theta}_1 = -0.3111$ y $\text{ee}(\hat{\theta}_1) = 0.1897$, se obtiene:
+
+    - $t_{\text{obs}} = -1.6396$
+
+    - $\text{valor } p = 0.1011$
+
+5.  **Decisión:** Como $\vert{}-1.6396\vert{} = 1.6396 \le 1.96$ (y $\text{valor } p = 0.1011 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura sobre el modelo elegido:** El término adicional $\theta_1$ tampoco es estadísticamente significativo al $5\%$ (además de inflar el error estándar respecto del modelo base). En conjunto, ambas pruebas de sobreajuste respaldan la **robustez y parsimonia** del modelo ganador $\text{ARIMA}(1, 1, 0)$ con constante para las ventas mensuales a supermercados, descartando la necesidad de incluir términos autorregresivos o de promedio móvil adicionales.
+
+```{r}
+sa2 <-  sobreajuste(diff(s2$datos$valor), c(2,1,0), include.mean = TRUE)
+sa2$ar_extra;sa2$ma_extra
+```
+
+#### Sobreajuste autorregresivo: modelo $\text{ARIMA}(3, 1, 0)$ con constante (prueba $t$ para $\phi_3$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \phi_3 = 0$ (el tercer parámetro autorregresivo añadido es nulo y no aporta mejora significativa sobre el modelo $\text{ARIMA}(2, 1, 0)$).
+
+    - $H_1: \phi_3 \neq 0$ (el tercer parámetro autorregresivo es significativo; el modelo base estaría subespecificado en su parte AR).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\phi}_3}{\text{ee}(\hat{\phi}_3)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (con nivel de significancia $\alpha = 0.05$).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\phi}_3 = -0.0663$ y $\text{ee}(\hat{\phi}_3) = 0.0754$, se obtiene:
+
+    - $t_{\text{obs}} = -0.8793$
+
+    - $\text{valor } p = 0.3793$
+
+5.  **Decisión:** Como $\vert{}-0.8793\vert{} = 0.8793 \le 1.96$ (y $\text{valor } p = 0.3793 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura sobre el modelo elegido:** El parámetro adicional $\phi_3$ resulta estadísticamente no significativo, lo que confirma que no existe dinámica autorregresiva de tercer orden sin capturar en la Serie 2.
+
+#### Sobreajuste de promedio móvil: modelo $\text{ARIMA}(2, 1, 1)$ con constante (prueba $t$ para $\theta_1$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \theta_1 = 0$ (el parámetro de promedio móvil de primer orden añadido es nulo y no mejora el ajuste del modelo $\text{ARIMA}(2, 1, 0)$).
+
+    - $H_1: \theta_1 \neq 0$ (el parámetro de promedio móvil es significativo; el modelo base estaría subespecificado en su parte MA).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\theta}_1}{\text{ee}(\hat{\theta}_1)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (con nivel de significancia $\alpha = 0.05$).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\theta}_1 = -0.4777$ y $\text{ee}(\hat{\theta}_1) = 0.2593$, se obtiene:
+
+    - $t_{\text{obs}} = -1.8420$
+
+    - $\text{valor } p = 0.0655$
+
+5.  **Decisión:** Como $\vert{}-1.8420\vert{} = 1.8420 \le 1.96$ (y $\text{valor } p = 0.0655 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura sobre el modelo elegido:** El término adicional $\theta_1$ tampoco es estadísticamente significativo al $5\%$ (además de presentar un error estándar elevado de $0.2593$, síntoma típico de sobreparametrización al mezclar raíces AR y MA cercanas). En conjunto, ambas pruebas de sobreajuste respaldan la **robustez y parsimonia** del modelo ganador $\text{ARIMA}(2, 1, 0)$ con constante para el precio mayorista semanal del pollo en canal, descartando la necesidad de incluir términos autorregresivos o de promedio móvil adicionales.
+
+```{r}
+sa3 <-  sobreajuste(s3$datos$valor, c(1,0,0), include.mean = TRUE, tendencia = TRUE)
+sa3$ar_extra;sa3$ma_extra
+```
+
+#### Sobreajuste autorregresivo: modelo $\text{AR}(2)$ con tendencia lineal determinista (prueba $t$ para $\phi_2$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \phi_2 = 0$ (el segundo parámetro autorregresivo añadido es nulo y no aporta mejora significativa sobre el modelo $\text{AR}(1)$ con tendencia lineal).
+
+    - $H_1: \phi_2 \neq 0$ (el segundo parámetro autorregresivo es significativo; el modelo base estaría subespecificado en su parte AR).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\phi}_2}{\text{ee}(\hat{\phi}_2)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (con nivel de significancia $\alpha = 0.05$).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\phi}_2 = -0.0343$ y $\text{ee}(\hat{\phi}_2) = 0.0779$, se obtiene:
+
+    - $t_{\text{obs}} = -0.4405$
+
+    - $\text{valor } p = 0.6596$
+
+5.  **Decisión:** Como $\vert{}-0.4405\vert{} = 0.4405 \le 1.96$ (y $\text{valor } p = 0.6596 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura sobre el modelo elegido:** El parámetro adicional $\phi_2$ resulta claramente no significativo, lo que confirma que no existe dinámica autorregresiva de segundo orden sin capturar en la Serie 3.
+
+#### Sobreajuste de promedio móvil: modelo $\text{ARMA}(1, 1)$ con tendencia lineal determinista (prueba $t$ para $\theta_1$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \theta_1 = 0$ (el parámetro de promedio móvil de primer orden añadido es nulo y no mejora el ajuste del modelo $\text{AR}(1)$ con tendencia lineal).
+
+    - $H_1: \theta_1 \neq 0$ (el parámetro de promedio móvil es significativo; el modelo base estaría subespecificado en su parte MA).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\theta}_1}{\text{ee}(\hat{\theta}_1)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (con nivel de significancia $\alpha = 0.05$).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\theta}_1 = 0.0552$ y $\text{ee}(\hat{\theta}_1) = 0.1498$, se obtiene:
+
+    - $t_{\text{obs}} = 0.3681$
+
+    - $\text{valor } p = 0.7128$
+
+5.  **Decisión:** Como $\vert{}0.3681\vert{} \le 1.96$ (y $\text{valor } p = 0.7128 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura sobre el modelo elegido:** El término adicional $\theta_1$ tampoco es estadísticamente significativo al $5\%$ (con un valor $p$ muy alto de $0.7128$). En conjunto, ambas pruebas de sobreajuste respaldan la **robustez y parsimonia** del modelo ganador $\text{AR}(1)$ alrededor de la tendencia lineal determinista para el peso vivo promedio semanal al sacrificio, descartando la necesidad de incorporar términos autorregresivos o de promedio móvil adicionales
+
+## El ciclo completo
+
+```{r}
+v1 <- validar_modelo_completo(log(s1$datos$valor), c(1,1,0), include.mean = TRUE, m_lags = c(12, 18))
+v2 <- validar_modelo_completo(s2$datos$valor, c(2,1,0), include.mean = TRUE, m_lags = c(12, 18))
+v3 <- validar_modelo_completo(s3$datos$valor, c(1,0,0), include.mean = TRUE,
+                              tendencia = TRUE, m_lags = c(12, 18))
+
+```
+
+```{r}
+resumen_validacion <- function(y_trans, candidatos, tendencia = FALSE, m = 12) {
+  do.call(rbind, lapply(names(candidatos), function(nm) {
+    v <- validar_modelo_completo(y_trans, candidatos[[nm]], include.mean = TRUE,
+                                 tendencia = tendencia, m_lags = m)
+    mods <- c(v$raices$ar$Modulo, v$raices$ma$Modulo)
+    data.frame(Modelo = nm,
+               Raiz_min   = if (length(mods)) min(mods) else NA,
+               LB_p       = v$ljung_box[[1]]$p_valor,
+               JB_p       = v$jb$p_valor,
+               Sobre_AR_p = if (is.null(v$overfitting$ar_extra)) NA else v$overfitting$ar_extra$p_valor,
+               Sobre_MA_p = if (is.null(v$overfitting$ma_extra)) NA else v$overfitting$ma_extra$p_valor)
+  }))
+}
+
+resumen_validacion(log(s1$datos$valor), list("(1,1,0)"=c(1,1,0), "(0,1,2)"=c(0,1,2), "(1,1,1)"=c(1,1,1)))
+resumen_validacion(s2$datos$valor, list("(2,1,0)"=c(2,1,0), "(2,1,1)"=c(2,1,1), "(0,1,3)"=c(0,1,3)))
+resumen_validacion(s3$datos$valor, list("AR(1)"=c(1,0,0), "MA(1)"=c(0,0,1), "ARMA(1,2)"=c(1,0,2)),
+                   tendencia = TRUE)
 ```
