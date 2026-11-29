@@ -2372,6 +2372,8 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#prueba-ljung-box" id="toc-prueba-ljung-box" class="nav-link" data-scroll-target="#prueba-ljung-box">Prueba Ljung-Box</a></li>
   <li><a href="#normalidad" id="toc-normalidad" class="nav-link" data-scroll-target="#normalidad">Normalidad</a></li>
+  <li><a href="#sobreajuste" id="toc-sobreajuste" class="nav-link" data-scroll-target="#sobreajuste">Sobreajuste</a></li>
+  <li><a href="#el-ciclo-completo" id="toc-el-ciclo-completo" class="nav-link" data-scroll-target="#el-ciclo-completo">El ciclo completo</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -3824,7 +3826,7 @@ t_vec     -0.0230   -0.8655  1.0000</code></pre>
 <li><p><span class="math inline">\(H_1: S \neq 0 \text{ o } K \neq 3\)</span> (los residuos no siguen una distribución normal).</p></li>
 </ul></li>
 <li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
-<p>$$\text{JB} = \frac{N}{6}\left(\hat{S}^2 + \frac{(\hat{K} - 3)^2}{4}\right)$$</p>
+<p>$\text{JB} = \frac{N}{6}\left(\hat{S}^2 + \frac{(\hat{K} - 3)^2}{4}\right)$$</p>
 <p>donde <span class="math inline">\(N = 183\)</span> es el tamaño de la serie diferenciada, <span class="math inline">\(\hat{S}\)</span> es el coeficiente de asimetría muestral y <span class="math inline">\(\hat{K}\)</span> es la curtosis muestral. Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución <span class="math inline">\(\chi^2\)</span> con <span class="math inline">\(\text{gl} = 2\)</span> grados de libertad.</p></li>
 <li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\text{JB}_{\text{obs}} &gt; \chi^2_{0.95,\, 2} = 5.9915\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
 <li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{S} = 0.1734\)</span> y <span class="math inline">\(\hat{K} = 2.7811\)</span>, se obtiene:</p>
@@ -3881,6 +3883,223 @@ t_vec     -0.0230   -0.8655  1.0000</code></pre>
 </ol>
 <p><strong>Lo que sí afecta:</strong> Al rechazarse la normalidad por colas ligeramente pesadas (<span class="math inline">\(\hat{K} = 3.9559\)</span>), los <strong>intervalos de predicción analíticos</strong> estándar (<span class="math inline">\(\hat{Z}_{T+h\vert{}T} \pm z_{1-\alpha/2}\hat{\sigma}_h\)</span>) podrían subestimar levemente la probabilidad de ocurrencia de eventos extremos (como superar repentinamente el umbral crítico de <span class="math inline">\(2.650\text{ g}\)</span> por un choque atípico), por lo que conviene complementar o contrastar dichos intervalos mediante simulación de residuos (<em>bootstrap</em>) si se requiere precisión exacta en las colas.</p>
 <p><strong>Lo que no afecta:</strong> El rechazo de normalidad no invalida el modelo elegido. La consistencia e insesgadez de los estimadores (<span class="math inline">\(\hat{\phi}_1, \hat{\beta}_0, \hat{\beta}_1\)</span>), la validez asintótica de las pruebas <span class="math inline">\(t\)</span> y de Ljung-Box (respaldadas por el Teorema Central del Límite para <span class="math inline">\(T = 166\)</span>), y la optimalidad del pronóstico puntual en términos de mínimo error cuadrático medio dependen de que los residuos sean ruido blanco de media cero y varianza constante (propiedades ya verificadas en el punto anterior), no de la distribución gaussiana.</p>
+</section>
+<section id="sobreajuste" class="level2">
+<h2 class="anchored" data-anchor-id="sobreajuste">Sobreajuste</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a>sa1 <span class="ot">&lt;-</span>  <span class="fu">sobreajuste</span>(<span class="fu">diff</span>(<span class="fu">log</span>(s1<span class="sc">$</span>datos<span class="sc">$</span>valor)), <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>), <span class="at">include.mean =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb99-2"><a href="#cb99-2" aria-hidden="true" tabindex="-1"></a>sa1<span class="sc">$</span>ar_extra;sa1<span class="sc">$</span>ma_extra</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Param   Coef     SE t_stat p_valor Robusto
+1   ar2 0.1294 0.0813 1.5907  0.1117    TRUE</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Param    Coef     SE  t_stat p_valor Robusto
+1   ma1 -0.3111 0.1897 -1.6396  0.1011    TRUE</code></pre>
+</div>
+</div>
+<section id="sobreajuste-autorregresivo-modelo-textarima2-1-0-con-constante-prueba-t-para-phi_2" class="level4">
+<h4 class="anchored" data-anchor-id="sobreajuste-autorregresivo-modelo-textarima2-1-0-con-constante-prueba-t-para-phi_2">Sobreajuste autorregresivo: modelo <span class="math inline">\(\text{ARIMA}(2, 1, 0)\)</span> con constante (prueba <span class="math inline">\(t\)</span> para <span class="math inline">\(\phi_2\)</span>)</h4>
+<ol type="1">
+<li><p><strong>Hipótesis nula y alterna:</strong></p>
+<ul>
+<li><p><span class="math inline">\(H_0: \phi_2 = 0\)</span> (el segundo parámetro autorregresivo añadido es nulo y no aporta mejora significativa sobre el modelo <span class="math inline">\(\text{ARIMA}(1, 1, 0)\)</span>).</p></li>
+<li><p><span class="math inline">\(H_1: \phi_2 \neq 0\)</span> (el segundo parámetro autorregresivo es significativo; el modelo base estaría subespecificado en su parte AR).</p></li>
+</ul></li>
+<li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
+<p><span class="math inline">\(t = \frac{\hat{\phi}_2}{\text{ee}(\hat{\phi}_2)}\)</span></p>
+<p>Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución normal estándar <span class="math inline">\(N(0, 1)\)</span> (con nivel de significancia <span class="math inline">\(\alpha = 0.05\)</span>).</p></li>
+<li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>, prueba bilateral): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\vert{}t_{\text{obs}}\vert{} &gt; 1.96\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
+<li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{\phi}_2 = 0.1294\)</span> y <span class="math inline">\(\text{ee}(\hat{\phi}_2) = 0.0813\)</span>, se obtiene:</p>
+<ul>
+<li><p><span class="math inline">\(t_{\text{obs}} = 1.5907\)</span></p></li>
+<li><p><span class="math inline">\(\text{valor } p = 0.1117\)</span></p></li>
+</ul></li>
+<li><p><strong>Decisión:</strong> Como <span class="math inline">\(\vert{}1.5907\vert{} \le 1.96\)</span> (y <span class="math inline">\(\text{valor } p = 0.1117 &gt; 0.05\)</span>), <strong>no se rechaza</strong> <span class="math inline">\(H_0\)</span> al nivel de significancia del 5%.</p></li>
+<li><p><strong>Lectura sobre el modelo elegido:</strong> El parámetro adicional <span class="math inline">\(\phi_2\)</span> resulta estadísticamente no significativo, lo que confirma que no existe dinámica autorregresiva de segundo orden sin capturar en la Serie 1.</p></li>
+</ol>
+</section>
+<section id="sobreajuste-de-promedio-móvil-modelo-textarima1-1-1-con-constante-prueba-t-para-theta_1" class="level4">
+<h4 class="anchored" data-anchor-id="sobreajuste-de-promedio-móvil-modelo-textarima1-1-1-con-constante-prueba-t-para-theta_1">Sobreajuste de promedio móvil: modelo <span class="math inline">\(\text{ARIMA}(1, 1, 1)\)</span> con constante (prueba <span class="math inline">\(t\)</span> para <span class="math inline">\(\theta_1\)</span>)</h4>
+<ol type="1">
+<li><p><strong>Hipótesis nula y alterna:</strong></p>
+<ul>
+<li><p><span class="math inline">\(H_0: \theta_1 = 0\)</span> (el parámetro de promedio móvil de primer orden añadido es nulo y no mejora el ajuste del modelo <span class="math inline">\(\text{ARIMA}(1, 1, 0)\)</span>).</p></li>
+<li><p><span class="math inline">\(H_1: \theta_1 \neq 0\)</span> (el parámetro de promedio móvil es significativo; el modelo base estaría subespecificado en su parte MA).</p></li>
+</ul></li>
+<li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
+<p><span class="math inline">\(t = \frac{\hat{\theta}_1}{\text{ee}(\hat{\theta}_1)}\)</span></p>
+<p>Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución normal estándar <span class="math inline">\(N(0, 1)\)</span> (con nivel de significancia <span class="math inline">\(\alpha = 0.05\)</span>).</p></li>
+<li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>, prueba bilateral): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\vert{}t_{\text{obs}}\vert{} &gt; 1.96\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
+<li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{\theta}_1 = -0.3111\)</span> y <span class="math inline">\(\text{ee}(\hat{\theta}_1) = 0.1897\)</span>, se obtiene:</p>
+<ul>
+<li><p><span class="math inline">\(t_{\text{obs}} = -1.6396\)</span></p></li>
+<li><p><span class="math inline">\(\text{valor } p = 0.1011\)</span></p></li>
+</ul></li>
+<li><p><strong>Decisión:</strong> Como <span class="math inline">\(\vert{}-1.6396\vert{} = 1.6396 \le 1.96\)</span> (y <span class="math inline">\(\text{valor } p = 0.1011 &gt; 0.05\)</span>), <strong>no se rechaza</strong> <span class="math inline">\(H_0\)</span> al nivel de significancia del 5%.</p></li>
+<li><p><strong>Lectura sobre el modelo elegido:</strong> El término adicional <span class="math inline">\(\theta_1\)</span> tampoco es estadísticamente significativo al <span class="math inline">\(5\%\)</span> (además de inflar el error estándar respecto del modelo base). En conjunto, ambas pruebas de sobreajuste respaldan la <strong>robustez y parsimonia</strong> del modelo ganador <span class="math inline">\(\text{ARIMA}(1, 1, 0)\)</span> con constante para las ventas mensuales a supermercados, descartando la necesidad de incluir términos autorregresivos o de promedio móvil adicionales.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a>sa2 <span class="ot">&lt;-</span>  <span class="fu">sobreajuste</span>(<span class="fu">diff</span>(s2<span class="sc">$</span>datos<span class="sc">$</span>valor), <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>,<span class="dv">0</span>), <span class="at">include.mean =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb102-2"><a href="#cb102-2" aria-hidden="true" tabindex="-1"></a>sa2<span class="sc">$</span>ar_extra;sa2<span class="sc">$</span>ma_extra</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Param    Coef     SE  t_stat p_valor Robusto
+1   ar3 -0.0663 0.0754 -0.8793  0.3793    TRUE</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Param    Coef     SE t_stat p_valor Robusto
+1   ma1 -0.4777 0.2593 -1.842  0.0655    TRUE</code></pre>
+</div>
+</div>
+</section>
+<section id="sobreajuste-autorregresivo-modelo-textarima3-1-0-con-constante-prueba-t-para-phi_3" class="level4">
+<h4 class="anchored" data-anchor-id="sobreajuste-autorregresivo-modelo-textarima3-1-0-con-constante-prueba-t-para-phi_3">Sobreajuste autorregresivo: modelo <span class="math inline">\(\text{ARIMA}(3, 1, 0)\)</span> con constante (prueba <span class="math inline">\(t\)</span> para <span class="math inline">\(\phi_3\)</span>)</h4>
+<ol type="1">
+<li><p><strong>Hipótesis nula y alterna:</strong></p>
+<ul>
+<li><p><span class="math inline">\(H_0: \phi_3 = 0\)</span> (el tercer parámetro autorregresivo añadido es nulo y no aporta mejora significativa sobre el modelo <span class="math inline">\(\text{ARIMA}(2, 1, 0)\)</span>).</p></li>
+<li><p><span class="math inline">\(H_1: \phi_3 \neq 0\)</span> (el tercer parámetro autorregresivo es significativo; el modelo base estaría subespecificado en su parte AR).</p></li>
+</ul></li>
+<li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
+<p><span class="math inline">\(t = \frac{\hat{\phi}_3}{\text{ee}(\hat{\phi}_3)}\)</span></p>
+<p>Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución normal estándar <span class="math inline">\(N(0, 1)\)</span> (con nivel de significancia <span class="math inline">\(\alpha = 0.05\)</span>).</p></li>
+<li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>, prueba bilateral): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\vert{}t_{\text{obs}}\vert{} &gt; 1.96\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
+<li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{\phi}_3 = -0.0663\)</span> y <span class="math inline">\(\text{ee}(\hat{\phi}_3) = 0.0754\)</span>, se obtiene:</p>
+<ul>
+<li><p><span class="math inline">\(t_{\text{obs}} = -0.8793\)</span></p></li>
+<li><p><span class="math inline">\(\text{valor } p = 0.3793\)</span></p></li>
+</ul></li>
+<li><p><strong>Decisión:</strong> Como <span class="math inline">\(\vert{}-0.8793\vert{} = 0.8793 \le 1.96\)</span> (y <span class="math inline">\(\text{valor } p = 0.3793 &gt; 0.05\)</span>), <strong>no se rechaza</strong> <span class="math inline">\(H_0\)</span> al nivel de significancia del 5%.</p></li>
+<li><p><strong>Lectura sobre el modelo elegido:</strong> El parámetro adicional <span class="math inline">\(\phi_3\)</span> resulta estadísticamente no significativo, lo que confirma que no existe dinámica autorregresiva de tercer orden sin capturar en la Serie 2.</p></li>
+</ol>
+</section>
+<section id="sobreajuste-de-promedio-móvil-modelo-textarima2-1-1-con-constante-prueba-t-para-theta_1" class="level4">
+<h4 class="anchored" data-anchor-id="sobreajuste-de-promedio-móvil-modelo-textarima2-1-1-con-constante-prueba-t-para-theta_1">Sobreajuste de promedio móvil: modelo <span class="math inline">\(\text{ARIMA}(2, 1, 1)\)</span> con constante (prueba <span class="math inline">\(t\)</span> para <span class="math inline">\(\theta_1\)</span>)</h4>
+<ol type="1">
+<li><p><strong>Hipótesis nula y alterna:</strong></p>
+<ul>
+<li><p><span class="math inline">\(H_0: \theta_1 = 0\)</span> (el parámetro de promedio móvil de primer orden añadido es nulo y no mejora el ajuste del modelo <span class="math inline">\(\text{ARIMA}(2, 1, 0)\)</span>).</p></li>
+<li><p><span class="math inline">\(H_1: \theta_1 \neq 0\)</span> (el parámetro de promedio móvil es significativo; el modelo base estaría subespecificado en su parte MA).</p></li>
+</ul></li>
+<li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
+<p><span class="math inline">\(t = \frac{\hat{\theta}_1}{\text{ee}(\hat{\theta}_1)}\)</span></p>
+<p>Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución normal estándar <span class="math inline">\(N(0, 1)\)</span> (con nivel de significancia <span class="math inline">\(\alpha = 0.05\)</span>).</p></li>
+<li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>, prueba bilateral): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\vert{}t_{\text{obs}}\vert{} &gt; 1.96\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
+<li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{\theta}_1 = -0.4777\)</span> y <span class="math inline">\(\text{ee}(\hat{\theta}_1) = 0.2593\)</span>, se obtiene:</p>
+<ul>
+<li><p><span class="math inline">\(t_{\text{obs}} = -1.8420\)</span></p></li>
+<li><p><span class="math inline">\(\text{valor } p = 0.0655\)</span></p></li>
+</ul></li>
+<li><p><strong>Decisión:</strong> Como <span class="math inline">\(\vert{}-1.8420\vert{} = 1.8420 \le 1.96\)</span> (y <span class="math inline">\(\text{valor } p = 0.0655 &gt; 0.05\)</span>), <strong>no se rechaza</strong> <span class="math inline">\(H_0\)</span> al nivel de significancia del 5%.</p></li>
+<li><p><strong>Lectura sobre el modelo elegido:</strong> El término adicional <span class="math inline">\(\theta_1\)</span> tampoco es estadísticamente significativo al <span class="math inline">\(5\%\)</span> (además de presentar un error estándar elevado de <span class="math inline">\(0.2593\)</span>, síntoma típico de sobreparametrización al mezclar raíces AR y MA cercanas). En conjunto, ambas pruebas de sobreajuste respaldan la <strong>robustez y parsimonia</strong> del modelo ganador <span class="math inline">\(\text{ARIMA}(2, 1, 0)\)</span> con constante para el precio mayorista semanal del pollo en canal, descartando la necesidad de incluir términos autorregresivos o de promedio móvil adicionales.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb105"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a>sa3 <span class="ot">&lt;-</span>  <span class="fu">sobreajuste</span>(s3<span class="sc">$</span>datos<span class="sc">$</span>valor, <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>), <span class="at">include.mean =</span> <span class="cn">TRUE</span>, <span class="at">tendencia =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb105-2"><a href="#cb105-2" aria-hidden="true" tabindex="-1"></a>sa3<span class="sc">$</span>ar_extra;sa3<span class="sc">$</span>ma_extra</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Param    Coef     SE  t_stat p_valor Robusto
+1   ar2 -0.0343 0.0779 -0.4405  0.6596    TRUE</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Param   Coef     SE t_stat p_valor Robusto
+1   ma1 0.0552 0.1498 0.3681  0.7128    TRUE</code></pre>
+</div>
+</div>
+</section>
+<section id="sobreajuste-autorregresivo-modelo-textar2-con-tendencia-lineal-determinista-prueba-t-para-phi_2" class="level4">
+<h4 class="anchored" data-anchor-id="sobreajuste-autorregresivo-modelo-textar2-con-tendencia-lineal-determinista-prueba-t-para-phi_2">Sobreajuste autorregresivo: modelo <span class="math inline">\(\text{AR}(2)\)</span> con tendencia lineal determinista (prueba <span class="math inline">\(t\)</span> para <span class="math inline">\(\phi_2\)</span>)</h4>
+<ol type="1">
+<li><p><strong>Hipótesis nula y alterna:</strong></p>
+<ul>
+<li><p><span class="math inline">\(H_0: \phi_2 = 0\)</span> (el segundo parámetro autorregresivo añadido es nulo y no aporta mejora significativa sobre el modelo <span class="math inline">\(\text{AR}(1)\)</span> con tendencia lineal).</p></li>
+<li><p><span class="math inline">\(H_1: \phi_2 \neq 0\)</span> (el segundo parámetro autorregresivo es significativo; el modelo base estaría subespecificado en su parte AR).</p></li>
+</ul></li>
+<li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
+<p><span class="math inline">\(t = \frac{\hat{\phi}_2}{\text{ee}(\hat{\phi}_2)}\)</span></p>
+<p>Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución normal estándar <span class="math inline">\(N(0, 1)\)</span> (con nivel de significancia <span class="math inline">\(\alpha = 0.05\)</span>).</p></li>
+<li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>, prueba bilateral): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\vert{}t_{\text{obs}}\vert{} &gt; 1.96\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
+<li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{\phi}_2 = -0.0343\)</span> y <span class="math inline">\(\text{ee}(\hat{\phi}_2) = 0.0779\)</span>, se obtiene:</p>
+<ul>
+<li><p><span class="math inline">\(t_{\text{obs}} = -0.4405\)</span></p></li>
+<li><p><span class="math inline">\(\text{valor } p = 0.6596\)</span></p></li>
+</ul></li>
+<li><p><strong>Decisión:</strong> Como <span class="math inline">\(\vert{}-0.4405\vert{} = 0.4405 \le 1.96\)</span> (y <span class="math inline">\(\text{valor } p = 0.6596 &gt; 0.05\)</span>), <strong>no se rechaza</strong> <span class="math inline">\(H_0\)</span> al nivel de significancia del 5%.</p></li>
+<li><p><strong>Lectura sobre el modelo elegido:</strong> El parámetro adicional <span class="math inline">\(\phi_2\)</span> resulta claramente no significativo, lo que confirma que no existe dinámica autorregresiva de segundo orden sin capturar en la Serie 3.</p></li>
+</ol>
+</section>
+<section id="sobreajuste-de-promedio-móvil-modelo-textarma1-1-con-tendencia-lineal-determinista-prueba-t-para-theta_1" class="level4">
+<h4 class="anchored" data-anchor-id="sobreajuste-de-promedio-móvil-modelo-textarma1-1-con-tendencia-lineal-determinista-prueba-t-para-theta_1">Sobreajuste de promedio móvil: modelo <span class="math inline">\(\text{ARMA}(1, 1)\)</span> con tendencia lineal determinista (prueba <span class="math inline">\(t\)</span> para <span class="math inline">\(\theta_1\)</span>)</h4>
+<ol type="1">
+<li><p><strong>Hipótesis nula y alterna:</strong></p>
+<ul>
+<li><p><span class="math inline">\(H_0: \theta_1 = 0\)</span> (el parámetro de promedio móvil de primer orden añadido es nulo y no mejora el ajuste del modelo <span class="math inline">\(\text{AR}(1)\)</span> con tendencia lineal).</p></li>
+<li><p><span class="math inline">\(H_1: \theta_1 \neq 0\)</span> (el parámetro de promedio móvil es significativo; el modelo base estaría subespecificado en su parte MA).</p></li>
+</ul></li>
+<li><p><strong>Estadístico de prueba, fórmula y distribución:</strong></p>
+<p><span class="math inline">\(t = \frac{\hat{\theta}_1}{\text{ee}(\hat{\theta}_1)}\)</span></p>
+<p>Bajo <span class="math inline">\(H_0\)</span>, el estadístico sigue asintóticamente una distribución normal estándar <span class="math inline">\(N(0, 1)\)</span> (con nivel de significancia <span class="math inline">\(\alpha = 0.05\)</span>).</p></li>
+<li><p><strong>Región de rechazo (</strong><span class="math inline">\(\alpha = 0.05\)</span>, prueba bilateral): Se rechaza <span class="math inline">\(H_0\)</span> si <span class="math inline">\(\vert{}t_{\text{obs}}\vert{} &gt; 1.96\)</span> (o equivalentemente si <span class="math inline">\(\text{valor } p &lt; 0.05\)</span>).</p></li>
+<li><p><strong>Valor observado del estadístico y valor</strong> <span class="math inline">\(p\)</span>: Con <span class="math inline">\(\hat{\theta}_1 = 0.0552\)</span> y <span class="math inline">\(\text{ee}(\hat{\theta}_1) = 0.1498\)</span>, se obtiene:</p>
+<ul>
+<li><p><span class="math inline">\(t_{\text{obs}} = 0.3681\)</span></p></li>
+<li><p><span class="math inline">\(\text{valor } p = 0.7128\)</span></p></li>
+</ul></li>
+<li><p><strong>Decisión:</strong> Como <span class="math inline">\(\vert{}0.3681\vert{} \le 1.96\)</span> (y <span class="math inline">\(\text{valor } p = 0.7128 &gt; 0.05\)</span>), <strong>no se rechaza</strong> <span class="math inline">\(H_0\)</span> al nivel de significancia del 5%.</p></li>
+<li><p><strong>Lectura sobre el modelo elegido:</strong> El término adicional <span class="math inline">\(\theta_1\)</span> tampoco es estadísticamente significativo al <span class="math inline">\(5\%\)</span> (con un valor <span class="math inline">\(p\)</span> muy alto de <span class="math inline">\(0.7128\)</span>). En conjunto, ambas pruebas de sobreajuste respaldan la <strong>robustez y parsimonia</strong> del modelo ganador <span class="math inline">\(\text{AR}(1)\)</span> alrededor de la tendencia lineal determinista para el peso vivo promedio semanal al sacrificio, descartando la necesidad de incorporar términos autorregresivos o de promedio móvil adicionales</p></li>
+</ol>
+</section>
+</section>
+<section id="el-ciclo-completo" class="level2">
+<h2 class="anchored" data-anchor-id="el-ciclo-completo">El ciclo completo</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb108"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a>v1 <span class="ot">&lt;-</span> <span class="fu">validar_modelo_completo</span>(<span class="fu">log</span>(s1<span class="sc">$</span>datos<span class="sc">$</span>valor), <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>), <span class="at">include.mean =</span> <span class="cn">TRUE</span>, <span class="at">m_lags =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">18</span>))</span>
+<span id="cb108-2"><a href="#cb108-2" aria-hidden="true" tabindex="-1"></a>v2 <span class="ot">&lt;-</span> <span class="fu">validar_modelo_completo</span>(s2<span class="sc">$</span>datos<span class="sc">$</span>valor, <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>,<span class="dv">0</span>), <span class="at">include.mean =</span> <span class="cn">TRUE</span>, <span class="at">m_lags =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">18</span>))</span>
+<span id="cb108-3"><a href="#cb108-3" aria-hidden="true" tabindex="-1"></a>v3 <span class="ot">&lt;-</span> <span class="fu">validar_modelo_completo</span>(s3<span class="sc">$</span>datos<span class="sc">$</span>valor, <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>), <span class="at">include.mean =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb108-4"><a href="#cb108-4" aria-hidden="true" tabindex="-1"></a>                              <span class="at">tendencia =</span> <span class="cn">TRUE</span>, <span class="at">m_lags =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">18</span>))</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb109"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb109-1"><a href="#cb109-1" aria-hidden="true" tabindex="-1"></a>resumen_validacion <span class="ot">&lt;-</span> <span class="cf">function</span>(y_trans, candidatos, <span class="at">tendencia =</span> <span class="cn">FALSE</span>, <span class="at">m =</span> <span class="dv">12</span>) {</span>
+<span id="cb109-2"><a href="#cb109-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(candidatos), <span class="cf">function</span>(nm) {</span>
+<span id="cb109-3"><a href="#cb109-3" aria-hidden="true" tabindex="-1"></a>    v <span class="ot">&lt;-</span> <span class="fu">validar_modelo_completo</span>(y_trans, candidatos[[nm]], <span class="at">include.mean =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb109-4"><a href="#cb109-4" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">tendencia =</span> tendencia, <span class="at">m_lags =</span> m)</span>
+<span id="cb109-5"><a href="#cb109-5" aria-hidden="true" tabindex="-1"></a>    mods <span class="ot">&lt;-</span> <span class="fu">c</span>(v<span class="sc">$</span>raices<span class="sc">$</span>ar<span class="sc">$</span>Modulo, v<span class="sc">$</span>raices<span class="sc">$</span>ma<span class="sc">$</span>Modulo)</span>
+<span id="cb109-6"><a href="#cb109-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">Modelo =</span> nm,</span>
+<span id="cb109-7"><a href="#cb109-7" aria-hidden="true" tabindex="-1"></a>               <span class="at">Raiz_min   =</span> <span class="cf">if</span> (<span class="fu">length</span>(mods)) <span class="fu">min</span>(mods) <span class="cf">else</span> <span class="cn">NA</span>,</span>
+<span id="cb109-8"><a href="#cb109-8" aria-hidden="true" tabindex="-1"></a>               <span class="at">LB_p       =</span> v<span class="sc">$</span>ljung_box[[<span class="dv">1</span>]]<span class="sc">$</span>p_valor,</span>
+<span id="cb109-9"><a href="#cb109-9" aria-hidden="true" tabindex="-1"></a>               <span class="at">JB_p       =</span> v<span class="sc">$</span>jb<span class="sc">$</span>p_valor,</span>
+<span id="cb109-10"><a href="#cb109-10" aria-hidden="true" tabindex="-1"></a>               <span class="at">Sobre_AR_p =</span> <span class="cf">if</span> (<span class="fu">is.null</span>(v<span class="sc">$</span>overfitting<span class="sc">$</span>ar_extra)) <span class="cn">NA</span> <span class="cf">else</span> v<span class="sc">$</span>overfitting<span class="sc">$</span>ar_extra<span class="sc">$</span>p_valor,</span>
+<span id="cb109-11"><a href="#cb109-11" aria-hidden="true" tabindex="-1"></a>               <span class="at">Sobre_MA_p =</span> <span class="cf">if</span> (<span class="fu">is.null</span>(v<span class="sc">$</span>overfitting<span class="sc">$</span>ma_extra)) <span class="cn">NA</span> <span class="cf">else</span> v<span class="sc">$</span>overfitting<span class="sc">$</span>ma_extra<span class="sc">$</span>p_valor)</span>
+<span id="cb109-12"><a href="#cb109-12" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb109-13"><a href="#cb109-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb109-14"><a href="#cb109-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb109-15"><a href="#cb109-15" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_validacion</span>(<span class="fu">log</span>(s1<span class="sc">$</span>datos<span class="sc">$</span>valor), <span class="fu">list</span>(<span class="st">&quot;(1,1,0)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>), <span class="st">&quot;(0,1,2)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">2</span>), <span class="st">&quot;(1,1,1)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>)))</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Modelo Raiz_min   LB_p   JB_p Sobre_AR_p Sobre_MA_p
+1 (1,1,0)   2.7709 0.3381 0.5186     0.1117     0.1011
+2 (0,1,2)   2.2943 0.4008 0.3378     0.0788     0.0986
+3 (1,1,1)   1.5833 0.5881 0.3258     0.6103     0.5909</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb111"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_validacion</span>(s2<span class="sc">$</span>datos<span class="sc">$</span>valor, <span class="fu">list</span>(<span class="st">&quot;(2,1,0)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>,<span class="dv">0</span>), <span class="st">&quot;(2,1,1)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>,<span class="dv">1</span>), <span class="st">&quot;(0,1,3)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">3</span>)))</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in log(s2): Se han producido NaNs
+Warning in log(s2): Se han producido NaNs</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Modelo Raiz_min   LB_p   JB_p Sobre_AR_p Sobre_MA_p
+1 (2,1,0)   1.9587 0.7802 0.5265     0.3793     0.0655
+2 (2,1,1)   1.2979 0.8813 0.4570     0.4771     0.4493
+3 (0,1,3)   1.5046 0.2106 0.4204     0.0006     0.0181</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb114"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_validacion</span>(s3<span class="sc">$</span>datos<span class="sc">$</span>valor, <span class="fu">list</span>(<span class="st">&quot;AR(1)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>), <span class="st">&quot;MA(1)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>), <span class="st">&quot;ARMA(1,2)&quot;</span><span class="ot">=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">2</span>)),</span>
+<span id="cb114-2"><a href="#cb114-2" aria-hidden="true" tabindex="-1"></a>                   <span class="at">tendencia =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     Modelo Raiz_min   LB_p   JB_p Sobre_AR_p Sobre_MA_p
+1     AR(1)   2.3872 0.2257 0.0341     0.6596     0.7128
+2     MA(1)   2.8114 0.0582 0.1098     0.0104     0.0036
+3 ARMA(1,2)   1.8628 0.2325 0.0359     0.0078     0.4671</code></pre>
+</div>
+</div>
+<p>Para cada serie se identificaron al menos tres candidatos, se estimaron por ML exacta, se compararon con AIC y SBC y se sometieron a validación. Los modelos ganadores fueron ARIMA(1,1,0), ARIMA(2,1,0) y AR(1) con recta. Pasan estacionariedad, Ljung–Box, sobreajuste y significancia de coeficientes. Se descartaron el ARIMA(0,1,3) (falla sobreajuste), el MA(1) con recta (falla sobreajuste y Ljung–Box marginal) y el ARMA(1,2) con recta (AR extra significativo y φ₁ no significativo).</p>
 </section>
 </section>
 
