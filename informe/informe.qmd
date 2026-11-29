@@ -669,5 +669,423 @@ tab_c3[, c("Modelo","N_comun","M_params","Sigma2_comun","AIC_curso","SBC_curso")
 El mejor modelo es el AR(1), que muestra menor AIC y SBC.
 
 ```{r}
-forecast::auto.arima()
+library(forecast)
+
+# Serie 1: g1 = ln(Z_t)
+auto_s1 <- auto.arima(y = log(s1$datos$valor),d = NA, seasonal = FALSE, ic = "aicc",     
+  test = "kpss", allowdrift = TRUE)
+
+# Serie 2: g2 = Z_t (escala original)
+auto_s2 <- auto.arima(y = s2$datos$valor ,d = NA, seasonal = FALSE, ic= "aicc",
+  test  = "kpss", allowdrift    = TRUE)
+
+# Serie 3: g3 = Z_t (escala original)
+auto_s3 <- auto.arima(y = s3$datos$valor, d = NA, seasonal = FALSE,  ic  = "aicc",
+  test= "kpss")
+
+extraer_info_auto <- function(modelo, nombre, ganador_manual){
+  ord <- arimaorder(modelo)
+  tiene_constante <- any(names(coef(modelo)) %in% c("intercept", "drift"))
+  data.frame(Serie = nombre, Ganador_Manual  = ganador_manual,
+    Auto_ARIMA = paste0("ARIMA(", ord["p"], ",", ord["d"], ",", ord["q"], ")"),
+    Termino_Determ  = ifelse(tiene_constante, "Sí (intercept/drift)", "No"),
+    AICc= round(modelo$aicc, 2), BIC = round(modelo$bic, 2),
+    row.names   = NULL)
+}
+
+tabla_auto <- rbind(
+  extraer_info_auto(auto_s1, "Serie 1 (Ventas)",  "ARIMA(1,1,0) + c"),
+  extraer_info_auto(auto_s2, "Serie 2 (Precio)",  "ARIMA(2,1,0) + c"),
+  extraer_info_auto(auto_s3, "Serie 3 (Peso)",    "AR(1) + recta (d=0)")
+)
+
+kable(tabla_auto, caption = "Contraste entre modelos seleccionados y auto.arima().")
+```
+
+La comparación solo se hace con AIC, pues R usa una forma distinta para el SBC. En cada uno de los casos el modelo elegido en el trabajo para cada serie supera con una diferencia considerable a los modelos elegidos por la función `auto.arima()`, mostrando como esta función no se adapta correctamente a las características de las series. Para la serie 1 la diferencia es de 435.35, para la serie 2 de 533.51 y para la serie 3 es de 476.41.
+
+# Validación del modelo
+
+```{r}
+# Modelos ganadores
+a1 <- ajustar_modelo(s1$datos$valor, c(1,1,0), lambda = 0, constante = TRUE,
+                     tendencia = FALSE, metodo = "ML")
+a2 <- ajustar_modelo(s2$datos$valor, c(2,1,0), lambda = 1, constante = TRUE,
+                     tendencia = FALSE, metodo = "ML")
+a3 <- ajustar_modelo(s3$datos$valor, c(1,0,0), lambda = 1, constante = TRUE,
+                     tendencia = TRUE,  metodo = "ML")
+
+
+r1 <- raices_modelo(a1$modelo)
+r2 <- raices_modelo(a2$modelo)
+r3 <- raices_modelo(a3$modelo)
+
+r1$ar; r1$ma      
+r2$ar; r2$ma
+r3$ar; r3$ma
+```
+
+En ninguno de los modelos ganadores hay componente MA, eso explica el vaor de NULL. Por otro lado, todas las raíces autorregresivas están fuera del círculo unitario, con módulo entre 1.96 y 2.77, por lo que los tres procesos son estacionarios. De nuevo, ninguno de los modelos tiene parte de promedio móvil, así que no hay raíces de θ̂(B) que revisar y la invertibilidad se cumple trivialmente. El módulo más pequeño es 1,96, que es la serie 2, y sigue lejos de 1. Esto indica que no sobran ni faltan diferencias. Tampoco hay raíces de θ̂(B), así que no hay huella de sobrediferenciación.
+
+No pueden existir factores comunes porque no hay polinomio θ̂(B) con el cual cancelar φ̂(B).
+
+En la serie 2 las raíces son complejas conjugadas, con argumento 0.24 rad. Eso implica un pseudo-período de ≈ 26 semanas, con un ciclo amortiguado (módulo 1.96). Es coherente con las ondulaciones débiles de la ACF y con que φ̂₂ sea negativo. Para la 3 la raíz es real y positiva (2.39), lo que equivale a φ̂₁ = 0.42. Las desviaciones de la recta caen geométricamente: cada semana queda ≈ 42 % de la desviación de la semana anterior.
+
+```{r}
+validar_parametros(a1$modelo)
+```
+
+#### Prueba $t$ para el último coeficiente autorregresivo ($\phi_1$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \phi_1 = 0$ (el parámetro autorregresivo de primer orden no es estadísticamente significativo; el proceso $\nabla \ln Z_t$ se reduce a ruido blanco alrededor de una media constante).
+
+    - $H_1: \phi_1 \neq 0$ (el parámetro autorregresivo de primer orden es significativo y aporta estructura temporal al modelo).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\phi}_1}{\text{ee}(\hat{\phi}_1)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (o aproximadamente $t$ de Student con $\text{gl} = N - p - q - 1 = 152 - 2 = 150$ grados de libertad).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\phi}_1 = 0.3609$ y $\text{ee}(\hat{\phi}_1) = 0.0762$, se obtiene:
+
+    - $t_{\text{obs}} = 4.7352$
+
+    - $\text{valor } p = 0.0000$ ($< 0.0001$)
+
+5.  **Decisión:** Como $\vert{}4.7352\vert{} > 1.96$ (y $\text{valor } p < 0.05$), **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** El parámetro $\hat{\phi}_1 = 0.3609$ es estadísticamente distinto de cero y positivo. En términos del problema, esto significa que alrededor del $36.1\%$ de la desviación en la tasa de crecimiento mensual de las ventas de pollo en canal respecto a su deriva media persiste hacia el mes siguiente, confirmando que el rezago autorregresivo es indispensable y no redundante.
+
+La matriz de correlaciones muestra que la correlación entre el estimador autorregresivo $\hat{\phi}_1$ (`ar1`) y el estimador de la media $\hat{\mu}_W$ (`intercept`) es de apenas $-0.0095$, prácticamente nula. Al combinarse este resultado con la alta significancia individual de ambos coeficientes en la prueba $t$ ($t_{\text{ar1}} = 4.7352$, $p < 0.0001$ y $t_{\text{intercept}} = 2.7813$, $p = 0.0054$), se concluye que no existe colinealidad ni redundancia paramétrica en el modelo $\text{ARIMA}(1, 1, 0)$ con constante.
+
+```{r}
+validar_parametros(a2$modelo)
+```
+
+#### Prueba $t$ para el último coeficiente autorregresivo ($\phi_2$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \phi_2 = 0$ (el segundo coeficiente autorregresivo no es estadísticamente significativo; el modelo puede reducirse a un $\text{ARIMA}(1, 1, 0)$ con constante).
+
+    - $H_1: \phi_2 \neq 0$ (el segundo coeficiente autorregresivo es significativo y aporta estructura temporal relevante).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\hat{\phi}_2}{\text{ee}(\hat{\phi}_2)}$
+
+    Bajo $H_0$, el estadístico sigue asintóticamente una distribución normal estándar $N(0, 1)$ (o aproximadamente $t$ de Student con $\text{gl} = N - p - q - 1 = 183 - 3 = 180$ grados de libertad).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > 1.96$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{\phi}_2 = -0.2607$ y $\text{ee}(\hat{\phi}_2) = 0.0726$, se obtiene:
+
+    - $t_{\text{obs}} = -3.5889$
+
+    - $\text{valor } p = 0.0003$
+
+5.  **Decisión:** Como $\vert{}-3.5889\vert{} = 3.5889 > 1.96$ (y $p = 0.0003 < 0.05$), **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** El parámetro $\hat{\phi}_2 = -0.2607$ es estadísticamente distinto de cero. En términos del precio mayorista semanal del pollo en canal, esto indica que el ajuste de precio de la semana actual no depende únicamente de la variación de la semana inmediatamente anterior ($\hat{\phi}_1 = 0.9919$), sino que incorpora un efecto de corrección o amortiguamiento de dos semanas atrás ($\hat{\phi}_2 = -0.2607$), lo que explica el comportamiento oscilatorio amortiguado observado en la ACF muestral y justifica mantener el orden $p = 2$.
+
+La matriz de correlaciones revela una correlación negativa moderada-alta de $-0.7860$ entre $\hat{\phi}_1$ (`ar1`) y $\hat{\phi}_2$ (`ar2`), comportamiento esperado teóricamente en procesos $\text{AR}(2)$ con autocorrelación positiva de primer orden, mientras que las correlaciones de ambos con el término constante `intercept` son prácticamente nulas ($0.0047$ y $-0.0378$). Aunque la correlación entre $\hat{\phi}_1$ y $\hat{\phi}_2$ eleva levemente sus errores estándar frente a un modelo de primer orden, todos los parámetros conservan una alta significancia individual ($t_{\text{ar1}} = 13.8108$, $t_{\text{ar2}} = -3.5889$ y $t_{\text{intercept}} = 2.2388$, todos con $p < 0.05$). En consecuencia, se descarta redundancia paramétrica y se confirma la necesidad de conservar ambos rezagos autorregresivos
+
+```{r}
+validar_parametros(a3$modelo)
+```
+
+#### Prueba $t$ para el último coeficiente autorregresivo ($\phi_1$​)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0:ϕ_1=0$ (el parámetro autorregresivo de primer orden no es estadísticamente significativo; las desviaciones respecto a la tendencia lineal determinista se comportan como ruido blanco).
+
+    - $H_1:ϕ_1≠0$ (el parámetro autorregresivo de primer orden es significativo y recoge autocorrelación residual alrededor de la recta).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t=\frac{\hat{\phi}_1}{\text{ee}(\hat{\phi}_1)}​​$
+
+    Bajo $H_0$​, el estadístico sigue asintóticamente una distribución normal estándar N(0,1) (o aproximadamente t de Student con $gl=T−3=166−3=163$ grados de libertad).
+
+3.  **Región de rechazo** ( $\alpha=0.05$, prueba bilateral): Se rechaza $H_0$ si $∣t_{obs}∣>1.96$ (o equivalentemente si $valor \ p<0.05$).
+
+4.  **Valor observado del estadístico y valor** p: Con $\hat{ϕ_1}=0.4189 \ y  \ ee(ϕ^1)=0.0709$, se obtiene:
+
+    - $t_{obs}=5.9116$
+
+    - $valor \ p=0 \ (<0.0001)$
+
+5.  **Decisión:** Como $∣5.9116∣ \ >1.96$ (y $valor \ p<0.05$), **se rechaza** $H_0$​ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** El parámetro $\hat{\phi}_1 = 0.4189$ es estadísticamente distinto de cero y positivo. En términos del peso vivo promedio semanal al sacrificio, esto indica que alrededor del 41.9% de cualquier desviación semanal respecto de la trayectoria lineal creciente ( $\hat{\beta}_0 = 2276.74\text{ g}, \hat{β_1}=1.63 g/semana$ ) persiste en la semana siguiente, justificando plenamente la estructura $\text{AR}(1)$ sobre el componente estocástico.
+
+La matriz de correlaciones evidencia una ortogonalidad asintótica casi perfecta entre el parámetro dinámico $\hat{\phi}_1$ (`ar1`) y los parámetros deterministas de la recta, con correlaciones de apenas $0.0308$ con `intercept` y $-0.0230$ con `t_vec`. Por otro lado, la correlación negativa alta entre `intercept` ($\hat{\beta}_0$) y `t_vec` ($\hat{\beta}_1$) de $-0.8655$ es una propiedad algebraica estándar de cualquier regresión lineal sobre el índice temporal $t = 1, \dots, T$, y no refleja sobreparametrización dinámica. Dado que los tres coeficientes presentan estadísticos $t$ altamente significativos ($t_{\text{ar1}} = 5.9116$, $t_{\text{intercept}} = 572.1058$ y $t_{\text{t\_vec}} = 39.4944$, todos con $p < 0.0001$), se descarta cualquier redundancia.
+
+## Prueba Ljung-Box
+
+El número máximo de rezagos $m$ debe ser lo suficientemente grande para detectar autocorrelaciones residuales relevantes, pero moderado respecto al tamaño efectivo $N$ de la muestra para evitar pérdida de potencia y varianza excesiva en las autocorrelaciones muestrales de rezagos altos. Siguiendo las reglas estándar de Box-Jenkins $m \approx 1.5\sqrt{N}$, en la serie 1 (frecuencia mensual, $N = 152$) puede emplearse $m = 12$ (un año), y en las series 2 y 3 (frecuencia semanal, $N = 183$ y $T = 166$) se emplea $m = 20$ (cercano a $1.5\sqrt{N} \approx 20$, equivalente a casi cinco meses de dinámica semanal y bien por debajo de $N/4$).
+
+Cuando la prueba de Ljung-Box se aplica sobre los residuos $\hat{a}_t$ de un modelo $\text{ARIMA}(p, d, q)$ ajustado en lugar de una serie observada, la estimación previa de los $p + q$ parámetros dinámicos ($\phi_1, \dots, \phi_p$ y $\theta_1, \dots, \theta_q$) impone restricciones lineales sobre las primeras autocorrelaciones residuales, reduciendo su variabilidad muestral. Por ello, bajo la hipótesis nula de ruido blanco, el estadístico $Q(m)$ no sigue una distribución $\chi^2_m$, sino una distribución asintótica $\chi^2$ con $\text{gl} = m - p - q$ grados de libertad.
+
+```{r}
+plot(a1$residuos, xlab = "Tiempo", ylab = "Residuales")
+```
+
+```{r}
+graficar_acf_pacf(a1$residuos, titulo = "ACF y PACF de los residuos")
+```
+
+```{r}
+ljung_box(a1$residuos, p = 1, q = 0, m = 12)
+```
+
+En el gráfico temporal de los residuos $\hat{a}_t$ no se observan tendencias remanentes, cambios abruptos de varianza ni patrones sistemáticos. Asimismo, tanto en la ACF como en la PACF muestral de los residuos hasta el rezago $20$, la totalidad de las autocorrelaciones cae dentro de las bandas de significancia del $95\%$ (bandas de Bartlett y $\pm 1.96/\sqrt{N}$), sin rezagos individuales significativos.
+
+- **Prueba de Ljung-Box (6 elementos):**
+
+  1.  **Hipótesis nula y alterna:**
+
+      - $H_0: \rho_1(a) = \rho_2(a) = \dots = \rho_{12}(a) = 0$ (los residuos del modelo $\text{ARIMA}(1,1,0)$ se comportan conjuntamente como ruido blanco hasta el rezago $m = 20$).
+
+      - $H_1: \rho_k(a) \neq 0$ para al menos un $k \in \{1, \dots, 20\}$ (persiste autocorrelación serial en los residuos; el modelo es inadecuado).
+
+  2.  **Estadístico de prueba, fórmula y distribución:**
+
+      $Q(m) = N(N + 2)\sum_{k=1}^{m} \frac{\hat{r}_k^2}{N - k}$
+
+      donde $N = 152$ es el tamaño de la serie diferenciada y $\hat{r}_k$ es la autocorrelación muestral residual de orden $k$. Bajo $H_0$, $Q(m)$ sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = m - p - q = 12 - 1 - 0 = 11$ grados de libertad.
+
+  3.  **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $Q_{\text{obs}} > \chi^2_{0.95,\, 11} = 19.6751$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+  4.  **Valor observado del estadístico y valor** $p$: Para $m = 12$ rezagos y $\text{gl} = 11$, se obtiene:
+
+      - $Q_{\text{obs}} = 12.3470$
+
+      - $\text{valor } p = 0.3381$
+
+  5.  **Decisión:** Como $12.3470 \le 19.6751$ (y $\text{valor } p = 0.3381 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+  6.  **Lectura en términos de la serie y del modelo:** No existe evidencia estadística de autocorrelación remanente en los residuos hasta el rezago $12$. En consecuencia, el modelo $\text{ARIMA}(1, 1, 0)$ con constante captura adecuadamente toda la estructura dinámica lineal de las ventas mensuales de pollo en canal a supermercados, dejando innovaciones compatibles con ruido blanco.
+
+```{r}
+plot(a2$residuos, xlab = "Tiempo", ylab = "Residuales")
+```
+
+```{r}
+graficar_acf_pacf(a1$residuos, titulo = "ACF y PACF de los residuos")
+```
+
+```{r}
+ljung_box(a2$residuos, m = 20, p = 2, q = 0)
+```
+
+En el gráfico temporal de los residuales $\hat{a}_t$ se observa una dispersión aleatoria centrada alrededor de cero, sin tendencias remanentes ni cambios en la varianza. En la ACF y la PACF muestral hasta el rezago $20$, prácticamente la totalidad de las autocorrelaciones cae dentro de las bandas de significancia del $95\%$. Aunque en el rezago $k = 19$ la barra toca ligeramente la banda superior, al evaluar $20$ rezagos con bandas al $5\%$ es esperable por azar que alrededor de un rezago ($20 \times 0.05 = 1$) roce o supere el límite, sin que ello evidencie una estructura estacional o autorregresiva no modelada
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \rho_1(a) = \rho_2(a) = \dots = \rho_{20}(a) = 0$ (los residuos del modelo $\text{ARIMA}(2,1,0)$ se comportan conjuntamente como ruido blanco hasta el rezago $m = 20$).
+
+    - $H_1: \rho_k(a) \neq 0$ para al menos un $k \in \{1, \dots, 20\}$ (persiste autocorrelación serial en los residuos; el modelo es inadecuado).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $Q(m) = N(N + 2)\sum_{k=1}^{m} \frac{\hat{r}_k^2}{N - k}$
+
+    donde $N = 183$ es el tamaño de la serie diferenciada y $\hat{r}_k$ es la autocorrelación muestral residual de orden $k$. Bajo $H_0$, $Q(m)$ sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = m - p - q = 20 - 2 - 0 = 18$ grados de libertad.
+
+3.  **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $Q_{\text{obs}} > \chi^2_{0.95,\, 18} = 28.8693$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Para $m = 20$ rezagos y $\text{gl} = 18$, se obtiene:
+
+    - $Q_{\text{obs}} = 13.2952$
+
+    - $\text{valor } p = 0.7737$
+
+5.  **Decisión:** Como $13.2952 \le 28.8693$ (y $\text{valor } p = 0.7737 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** No existe evidencia estadística de autocorrelación remanente en los residuos hasta el rezago $20$, lo que confirma que el leve repunte aislado en $k = 19$ carece de significancia conjunta. En consecuencia, el modelo $\text{ARIMA}(2, 1, 0)$ con constante captura adecuadamente la dinámica lineal del precio mayorista semanal del pollo en canal, dejando innovaciones compatibles con ruido blanco.
+
+```{r}
+plot(a3$residuos, ylab = "Residuos", xlab = "Tiempo")
+```
+
+```{r}
+graficar_acf_pacf(a3$residuos, titulo = "ACF y PACF de los residuos")
+```
+
+```{r}
+ljung_box(a3$residuos, p = 1, q = 0, m = 20)
+```
+
+En el gráfico temporal de los residuales $\hat{a}_t$ se observa una nube de puntos centrada alrededor de cero sin tendencia ni cambios en la dispersión a lo largo de las $166$ semanas. En la ACF y la PACF muestral hasta el rezago $20$, la casi totalidad de las barras permanece dentro de las bandas de significancia del $95\%$. Si bien en la PACF los rezagos $k = 5$ y $k = 8$ tocan ligeramente el límite superior de las bandas, en un horizonte de $20$ rezagos al $5\%$ de significancia es esperable por azar que alrededor de un rezago ($20 \times 0.05 = 1$) roce las bandas, sin que exista un patrón estacional ni autorregresivo sistemático sin capturar.
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \rho_1(a) = \rho_2(a) = \dots = \rho_{20}(a) = 0$ (los residuos del modelo $\text{AR}(1)$ con tendencia lineal determinista se comportan conjuntamente como ruido blanco hasta el rezago $m = 20$).
+
+    - $H_1: \rho_k(a) \neq 0$ para al menos un $k \in \{1, \dots, 20\}$ (persiste autocorrelación serial en los residuos; el modelo es inadecuado).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $Q(m) = T(T + 2)\sum_{k=1}^{m} \frac{\hat{r}_k^2}{T - k}$
+
+    donde $T = 166$ es el tamaño de la muestra (con $d = 0$) y $\hat{r}_k$ es la autocorrelación muestral residual de orden $k$. Bajo $H_0$, $Q(m)$ sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = m - p - q = 20 - 1 - 0 = 19$ grados de libertad.
+
+3.  **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $Q_{\text{obs}} > \chi^2_{0.95,\, 19} = 30.1435$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Para $m = 20$ rezagos y $\text{gl} = 19$, se obtiene:
+
+    - $Q_{\text{obs}} = 21.7166$
+
+    - $\text{valor } p = 0.2986$
+
+5.  **Decisión:** Como $21.7166 \le 30.1435$ (y $\text{valor } p = 0.2986 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** No existe evidencia estadística de autocorrelación remanente en los residuos hasta el rezago $20$, confirmando que los leves repuntes aislados en $k = 5$ y $k = 8$ de la PACF carecen de significancia conjunta. En consecuencia, el modelo $\text{AR}(1)$ alrededor de la tendencia lineal determinista captura satisfactoriamente la dinámica del peso vivo promedio semanal al sacrificio, generando innovaciones compatibles con ruido blanco.
+
+## Normalidad
+
+```{r}
+ggplot(NULL, aes(sample = a1$residuos)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(title = "QQ-plot", x = "Cuantiles teóricos",
+    y = "Cuantiles muestrales") +
+  theme_minimal()
+```
+
+```{r}
+prueba_jarque_bera(a1$residuos)
+```
+
+En el gráfico cuantil-cuantil, la gran mayoría de los cuantiles muestrales de los residuos se alinea estrechamente sobre la recta teórica de normalidad a lo largo, se observa una ligera desviación hacia abajo en unos pocos puntos de la cola izquierda. Esto concuerda con los momentos muestrales obtenidos: un coeficiente de asimetría de$-0.2178$ (cercano a $0$, reflejando una leve asimetría negativa) y una curtosis de$3.1329$ cercano a 3.
+
+- **Prueba de Jarque-Bera (6 elementos):**
+
+  1.  **Hipótesis nula y alterna:**
+
+      - $H_0: S = 0 \text{ y } K = 3$ (los residuos del modelo $\text{ARIMA}(1, 1, 0)$ siguen una distribución normal).
+
+      - $H_1: S \neq 0 \text{ o } K \neq 3$ (los residuos no siguen una distribución normal).
+
+  2.  **Estadístico de prueba, fórmula y distribución:**
+
+      $\text{JB} = \frac{N}{6}\left(\hat{S}^2 + \frac{(\hat{K} - 3)^2}{4}\right)$
+
+      donde $N = 152$ es el tamaño de la serie diferenciada, $\hat{S}$ es el coeficiente de asimetría muestral y $\hat{K}$ es la curtosis muestral. Bajo $H_0$, el estadístico sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = 2$ grados de libertad.
+
+  3.  **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\text{JB}_{\text{obs}} > \chi^2_{0.95,\, 2} = 5.9915$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+  4.  **Valor observado del estadístico y valor** $p$: Con $\hat{S} = -0.2178$ y $\hat{K} = 3.1329$, se obtiene:
+
+      - $\text{JB}_{\text{obs}} = 1.3131$
+
+      - $\text{valor } p = 0.5186$
+
+  5.  **Decisión:** Como $1.3131 \le 5.9915$ (y $\text{valor } p = 0.5186 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+  6.  **Lectura en términos de la serie y del modelo:** Los residuos del modelo $\text{ARIMA}(1, 1, 0)$ para el logaritmo de las ventas mensuales a supermercados son estadísticamente compatibles con una distribución norma
+
+La normalidad de las innovaciones es el supuesto que respalda la validez exacta de los intervalos de predicción analíticos ($\hat{Z}_{T+h\vert{}T} \pm z_{1-\alpha/2}\hat{\sigma}_h$) y de las distribuciones de probabilidad asociadas a los pronósticos futuros (en este caso, la transformación log-normal al retransformar de $\ln Z_t$ a millones de pesos). Al cumplirse la normalidad en la Serie 1, los intervalos de confianza para el pronóstico de ventas tienen la cobertura nominal esperada sin necesidad de recurrir a remuestreo.
+
+Incluso si hubiese ligeras desviaciones de normalidad, las propiedades de insesgadez y consistencia de los estimadores de mínimos cuadrados condicionales, la validez asintótica de las pruebas $t$ y de Ljung-Box, y la optimalidad lineal del pronóstico puntual en términos de error cuadrático medio dependen fundamentalmente de que los residuos sean ruido blanco de media cero y varianza constante, y no de su distribución gaussiana.
+
+```{r}
+ggplot(NULL, aes(sample = a2$residuos)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(title = "QQ-plot", x = "Cuantiles teóricos",
+       y = "Cuantiles muestrales") +
+  theme_minimal()
+```
+
+```{r}
+prueba_jarque_bera(a2$residuos)
+```
+
+En el gráfico cuantil-cuantil (QQ-plot), los cuantiles muestrales de los residuos siguen de cerca la recta teórica de normalidad a lo largo de toda la distribución, con leves desviaciones hacia arriba en ambos extremos propios de una distribución ligeramente más ligera en las colas. Esto se corrobora con los momentos muestrales obtenidos: un coeficiente de **asimetría de** $0.1734$ (muy cercano a $0$, con una leve asimetría positiva) y una **curtosis de** $2.7811$ (próxima al valor teórico mesocúrtico de $3$).
+
+**Prueba de Jarque-Bera (6 elementos):**
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: S = 0 \text{ y } K = 3$ (los residuos del modelo $\text{ARIMA}(2, 1, 0)$ siguen una distribución normal).
+
+    - $H_1: S \neq 0 \text{ o } K \neq 3$ (los residuos no siguen una distribución normal).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    \$\$\\text{JB} = \\frac{N}{6}\\left(\\hat{S}\^2 + \\frac{(\\hat{K} - 3)\^2}{4}\\right)\$\$
+
+    donde $N = 183$ es el tamaño de la serie diferenciada, $\hat{S}$ es el coeficiente de asimetría muestral y $\hat{K}$ es la curtosis muestral. Bajo $H_0$, el estadístico sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = 2$ grados de libertad.
+
+3.  **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\text{JB}_{\text{obs}} > \chi^2_{0.95,\, 2} = 5.9915$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{S} = 0.1734$ y $\hat{K} = 2.7811$, se obtiene:
+
+    - $\text{JB}_{\text{obs}} = 1.2828$
+
+    - $\text{valor } p = 0.5265$
+
+5.  **Decisión:** Como $1.2828 \le 5.9915$ (y $\text{valor } p = 0.5265 > 0.05$), **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** Los residuos del modelo $\text{ARIMA}(2, 1, 0)$ para el precio mayorista semanal del pollo en canal son estadísticamente compatibles con una distribución normal.
+
+**Lo que sí afecta:** La normalidad de las innovaciones valida las fórmulas analíticas estándar para los **intervalos de predicción** ($\hat{Z}_{T+h\vert{}T} \pm z_{1-\alpha/2}\hat{\sigma}_h$) y las probabilidades de excedencia asociadas a los pronósticos semanales del precio en pesos por kilogramo, asegurando que los límites de riesgo utilizados para negociar contratos comerciales tengan la cobertura nominal esperada sin requerir métodos de remuestreo.
+
+**Lo que no afecta:** La consistencia e insesgadez de los estimadores de los parámetros ($\hat{\phi}_1, \hat{\phi}_2, \hat{\mu}_W$), la validez asintótica de las pruebas $t$ y de Ljung-Box (amparadas por el Teorema Central del Límite en una muestra de $N = 183$), y la optimalidad del **pronóstico puntual** en términos de mínimo error cuadrático medio dependen de que los residuos sean ruido blanco con varianza constante, por lo que no se verían comprometidos ante ligeras desviaciones de normalidad.
+
+```{r}
+ggplot(NULL, aes(sample = a3$residuos)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(title = "QQ-plot", x = "Cuantiles teóricos",
+       y = "Cuantiles muestrales") +
+  theme_minimal()
+```
+
+```{r}
+prueba_jarque_bera(a3$residuos)
+```
+
+En el gráfico cuantil-cuantil (QQ-plot), los cuantiles muestrales de los residuos se ajustan estrechamente a la recta teórica de normalidad en toda la zona central (entre $-2$ y $+2$ desviaciones estándar), pero presentan tres observaciones extremas aisladas en los extremos (dos positivas cercanas a $+50\text{ g}$ y una negativa cercana a $-50\text{ g}$). Esto se refleja directamente en los momentos muestrales: aunque la **asimetría de** $0.1257$ es prácticamente nula (distribución simétrica), la **curtosis de** $3.9559$ supera el valor mesocúrtico teórico de $3$, evidenciando un comportamiento ligeramente leptocúrtico (colas algo más pesadas de lo esperado bajo normalidad debido a esos pocos valores atípicos).
+
+**Prueba de Jarque-Bera (6 elementos):**
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: S = 0 \text{ y } K = 3$ (los residuos del modelo $\text{AR}(1)$ con tendencia lineal determinista siguen una distribución normal).
+
+    - $H_1: S \neq 0 \text{ o } K \neq 3$ (los residuos no siguen una distribución normal).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $\text{JB} = \frac{T}{6}\left(\hat{S}^2 + \frac{(\hat{K} - 3)^2}{4}\right)$
+
+    donde $T = 166$ es el tamaño de la muestra, $\hat{S}$ es el coeficiente de asimetría muestral y $\hat{K}$ es la curtosis muestral. Bajo $H_0$, el estadístico sigue asintóticamente una distribución $\chi^2$ con $\text{gl} = 2$ grados de libertad.
+
+3.  **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\text{JB}_{\text{obs}} > \chi^2_{0.95,\, 2} = 5.9915$ (o equivalentemente si $\text{valor } p < 0.05$).
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\hat{S} = 0.1257$ y $\hat{K} = 3.9559$, se obtiene:
+
+    - $\text{JB}_{\text{obs}} = 6.7570$
+
+    - $\text{valor } p = 0.0341$
+
+5.  **Decisión:** Como $6.7570 > 5.9915$ (y $\text{valor } p = 0.0341 < 0.05$), **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y del modelo:** Existe evidencia estadística para rechazar la normalidad exacta de los residuos del modelo $\text{AR}(1)$ + recta para el peso vivo promedio semanal al sacrificio, impulsada fundamentalmente por el exceso de curtosis ($\hat{K} = 3.9559$) provocado por tres semanas atípicas en las colas.
+
+**Lo que sí afecta:** Al rechazarse la normalidad por colas ligeramente pesadas ($\hat{K} = 3.9559$), los **intervalos de predicción analíticos** estándar ($\hat{Z}_{T+h\vert{}T} \pm z_{1-\alpha/2}\hat{\sigma}_h$) podrían subestimar levemente la probabilidad de ocurrencia de eventos extremos (como superar repentinamente el umbral crítico de $2.650\text{ g}$ por un choque atípico), por lo que conviene complementar o contrastar dichos intervalos mediante simulación de residuos (*bootstrap*) si se requiere precisión exacta en las colas.
+
+**Lo que no afecta:** El rechazo de normalidad no invalida el modelo elegido. La consistencia e insesgadez de los estimadores ($\hat{\phi}_1, \hat{\beta}_0, \hat{\beta}_1$), la validez asintótica de las pruebas $t$ y de Ljung-Box (respaldadas por el Teorema Central del Límite para $T = 166$), y la optimalidad del pronóstico puntual en términos de mínimo error cuadrático medio dependen de que los residuos sean ruido blanco de media cero y varianza constante (propiedades ya verificadas en el punto anterior), no de la distribución gaussiana.
+
+```{r}
+
 ```
