@@ -1,3 +1,4 @@
+library(ggplot2)
 # Transformación Box-Cox:
 boxcox_tr <- function(y, lambda) {
   if (abs(lambda) < 1e-6) {
@@ -57,32 +58,76 @@ perfil_lambda <- function(y, grid_lambda = seq(-1, 2, by = 0.01), orden = c(0, 1
 }
 
 # Análisis de Dispersión vs Nivel:
-analisis_dispersion_nivel <- function(y, num_bloques = 10) {
-  n <- length(y)
-  tam_bloque <- floor(n / num_bloques)
-  diff_y <- diff(y)
+analisis_dispersion_nivel <- function(y, tam_bloque) {
+  n  <- length(y)
+  nb <- n %/% tam_bloque
+  y  <- y[(n - nb * tam_bloque + 1):n]
+  bloque <- rep(seq_len(nb), each = tam_bloque)
   
-  medios <- numeric(num_bloques)
-  stds   <- numeric(num_bloques)
+  medios <- as.numeric(tapply(y, bloque, mean))
+  stds   <- as.numeric(tapply(y, bloque, function(x) sd(diff(x))))
   
-  for (b in 1:num_bloques) {
-    idx_start <- (b - 1) * tam_bloque + 1
-    idx_end   <- if (b == num_bloques) n else b * tam_bloque
-    
-    medios[b] <- mean(y[idx_start:idx_end])
-    stds[b]   <- sd(diff_y[idx_start:min(idx_end - 1, length(diff_y))])
-  }
-  
-  df_log <- data.frame(log_mean = log(medios), log_sd = log(stds))
-  fit_lm <- lm(log_sd ~ log_mean, data = df_log)
-  
+  fit_lm <- lm(log(stds) ~ log(medios))
   pendiente <- unname(coef(fit_lm)[2])
-  lambda_disp <- 1 - pendiente
   
-  return(list(
-    bloques     = data.frame(media = medios, sd_diff = stds),
-    regresion   = fit_lm,
-    pendiente   = pendiente,
-    lambda_disp = lambda_disp
-  ))
+  list(bloques = data.frame(media = medios, sd_diff = stds),
+       regresion = fit_lm,
+       pendiente = pendiente,
+       ic_pendiente = confint(fit_lm)[2, ],
+       lambda_disp = 1 - pendiente,
+       n_bloques = nb, tam_bloque = tam_bloque,
+       descartadas = n %% tam_bloque)
+}
+
+graficar_serie <- function(fechas, y, titulo, unidad) {
+  ggplot(data.frame(fecha = fechas, valor = y), aes(fecha, valor)) +
+    geom_line() +
+    scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+    labs(title = titulo, x = "Fecha", y = unidad,
+         caption = paste0("T = ", length(y), " observaciones")) +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+}
+
+graficar_dispersion_nivel <- function(res, titulo) {
+  ggplot(res$bloques, aes(media, sd_diff)) +
+    geom_point(size = 2) +
+    geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "red") +
+    scale_x_log10() +
+    scale_y_log10() +
+    labs(title = titulo,
+         x = "Nivel medio del bloque (escala log)",
+         y = "Desv. est. de la primera diferencia (escala log)",
+         subtitle = sprintf("pendiente = %.2f  →  λ = 1 − pendiente = %.2f",
+                            res$pendiente, res$lambda_disp),
+         caption = sprintf("%d bloques de %d observaciones",
+                           res$n_bloques, res$tam_bloque)) +
+    theme_minimal()
+}
+
+graficar_perfil_lambda <- function(perfil, titulo) {
+  lam_hat <- attr(perfil, "lambda_hat")
+  ci      <- attr(perfil, "ci")
+  corte   <- max(perfil$log_lik) - 0.5 * qchisq(0.95, df = 1)
+  
+  ggplot(perfil, aes(lambda, log_lik)) +
+    geom_line() +
+    geom_hline(yintercept = corte, linetype = "dashed") +
+    geom_vline(xintercept = lam_hat, colour = "red", linetype = "dashed") +
+    geom_vline(xintercept = ci, colour = "blue", linetype = "dotted") +
+    labs(title = titulo,
+         subtitle = sprintf("λ̂ = %.2f, IC 95 %% = [%.2f, %.2f]", lam_hat, ci[1], ci[2]),
+         x = expression(lambda), y = "Log-verosimilitud perfil (con jacobiano)",
+         caption = sprintf("Modelo base ARIMA(%d,%d,%d)", attr(perfil, "orden_base")[1],
+                           attr(perfil, "orden_base")[2], attr(perfil, "orden_base")[3])) +
+    theme_minimal()
+}
+
+# Valor "redondeado" dentro del IC: entre los candidatos admitidos, el de mayor log-verosimilitud
+lambda_redondeado <- function(perfil, candidatos = c(-1, -0.5, 0, 0.5, 1)) {
+  ci <- attr(perfil, "ci")
+  dentro <- candidatos[candidatos >= ci[1] & candidatos <= ci[2]]
+  if (length(dentro) == 0) return(NA_real_)
+  ll <- sapply(dentro, function(l) perfil$log_lik[which.min(abs(perfil$lambda - l))])
+  dentro[which.max(ll)]
 }

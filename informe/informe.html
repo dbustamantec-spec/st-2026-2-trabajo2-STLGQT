@@ -2277,18 +2277,18 @@ vertical-align: -.125em;
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Se leen las 3 series</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>s1 <span class="ot">&lt;-</span> <span class="fu">leer_serie</span>(<span class="at">ruta =</span> ruta_s1, <span class="at">nombre_serie =</span> <span class="st">&quot;Ventas mensuales a supermercados&quot;</span>,</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;millones de pesos&quot;</span>, <span class="at">frecuencia_serie   =</span> <span class="st">&quot;mensual&quot;</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;Millones de pesos&quot;</span>, <span class="at">frecuencia_serie   =</span> <span class="st">&quot;Mensual&quot;</span>,</span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">cantidad_mide =</span> <span class="st">&quot;Ventas facturadas mensualmente en millones de pesos corrientes.&quot;</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">rasgo_determinante =</span> <span class="st">&quot;Nivel de ventas y persistencia a 60 días. Cobro diferido exige financiación al 1.9% mensual si se excede o inmoviliza capital si cae.&quot;</span>)</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>s2 <span class="ot">&lt;-</span> <span class="fu">leer_serie</span>(<span class="at">ruta =</span> ruta_s2, <span class="at">nombre_serie =</span> <span class="st">&quot;Precio mayorista del pollo&quot;</span>,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;pesos por kilogramo&quot;</span>, <span class="at">frecuencia_serie =</span> <span class="st">&quot;semanal&quot;</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;Pesos por kilogramo&quot;</span>, <span class="at">frecuencia_serie =</span> <span class="st">&quot;Semanal&quot;</span>,</span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">cantidad_mide =</span> <span class="st">&quot;Precio mayorista promedio semanal por kilogramo de pollo entero.&quot;</span>,</span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">rasgo_determinante =</span> <span class="st">&quot;Crecimiento semanal y persistencia a 8 semanas. Contratos fijos sobre 420 t/semana: subprecio genera costo de oportunidad; sobreprecio traslada clientes.&quot;</span></span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>s3 <span class="ot">&lt;-</span> <span class="fu">leer_serie</span>(<span class="at">ruta =</span> ruta_s3, <span class="at">nombre_serie =</span> <span class="st">&quot;Peso vivo promedio al sacrificio&quot;</span>,</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;gramos&quot;</span>, <span class="at">frecuencia_serie =</span> <span class="st">&quot;semanal&quot;</span>,</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">unidad_medida =</span> <span class="st">&quot;Gramos&quot;</span>, <span class="at">frecuencia_serie =</span> <span class="st">&quot;Semanal&quot;</span>,</span>
 <span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">cantidad_mide =</span> <span class="st">&quot;Peso vivo promedio en gramos por ave entregada en la planta.&quot;</span>,</span>
 <span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">rasgo_determinante =</span> <span class="st">&quot;Estabilidad del nivel frente al límite de 2650 g. Superar el umbral reduce la velocidad de línea 12% y exige turnos extra; recalibrar cuesta 380M.&quot;</span></span>
 <span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -2328,8 +2328,8 @@ vertical-align: -.125em;
 <tr class="odd">
 <td style="text-align: left;">STLGQT-serie-1.csv</td>
 <td style="text-align: left;">Ventas mensuales a supermercados</td>
-<td style="text-align: left;">millones de pesos</td>
-<td style="text-align: left;">mensual</td>
+<td style="text-align: left;">Millones de pesos</td>
+<td style="text-align: left;">Mensual</td>
 <td style="text-align: left;">2013-10-01 a 2026-06-01</td>
 <td style="text-align: right;">153</td>
 <td style="text-align: right;">474</td>
@@ -2339,8 +2339,8 @@ vertical-align: -.125em;
 <tr class="even">
 <td style="text-align: left;">STLGQT-serie-2.csv</td>
 <td style="text-align: left;">Precio mayorista del pollo</td>
-<td style="text-align: left;">pesos por kilogramo</td>
-<td style="text-align: left;">semanal</td>
+<td style="text-align: left;">Pesos por kilogramo</td>
+<td style="text-align: left;">Semanal</td>
 <td style="text-align: left;">2022-12-26 a 2026-06-29</td>
 <td style="text-align: right;">184</td>
 <td style="text-align: right;">8410</td>
@@ -2350,13 +2350,49 @@ vertical-align: -.125em;
 <tr class="odd">
 <td style="text-align: left;">STLGQT-serie-3.csv</td>
 <td style="text-align: left;">Peso vivo promedio al sacrificio</td>
-<td style="text-align: left;">gramos</td>
-<td style="text-align: left;">semanal</td>
+<td style="text-align: left;">Gramos</td>
+<td style="text-align: left;">Semanal</td>
 <td style="text-align: left;">2023-05-01 a 2026-06-29</td>
 <td style="text-align: right;">166</td>
 <td style="text-align: right;">2250</td>
 <td style="text-align: right;">2562.0</td>
 <td style="text-align: right;">2412.59</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Tabla 2: Contexto operacional y rasgos de evolución por serie.</caption>
+<colgroup>
+<col style="width: 13%">
+<col style="width: 25%">
+<col style="width: 61%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Nombre</th>
+<th style="text-align: left;">Cantidad_Mide</th>
+<th style="text-align: left;">Rasgo_Determinante</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Ventas mensuales a supermercados</td>
+<td style="text-align: left;">Ventas facturadas mensualmente en millones de pesos corrientes.</td>
+<td style="text-align: left;">Nivel de ventas y persistencia a 60 días. Cobro diferido exige financiación al 1.9% mensual si se excede o inmoviliza capital si cae.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Precio mayorista del pollo</td>
+<td style="text-align: left;">Precio mayorista promedio semanal por kilogramo de pollo entero.</td>
+<td style="text-align: left;">Crecimiento semanal y persistencia a 8 semanas. Contratos fijos sobre 420 t/semana: subprecio genera costo de oportunidad; sobreprecio traslada clientes.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Peso vivo promedio al sacrificio</td>
+<td style="text-align: left;">Peso vivo promedio en gramos por ave entregada en la planta.</td>
+<td style="text-align: left;">Estabilidad del nivel frente al límite de 2650 g. Superar el umbral reduce la velocidad de línea 12% y exige turnos extra; recalibrar cuesta 380M.</td>
 </tr>
 </tbody>
 </table>

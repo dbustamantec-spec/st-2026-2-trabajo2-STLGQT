@@ -27,28 +27,21 @@ s1 <- leer_serie(
   ruta = "datos/STLGQT-serie-1.csv",
   nombre_serie = "Ventas mensuales de pollo en canal a supermercados",
   unidad_medida = "millones de pesos",
-  frecuencia_serie = "mensual",
-  cantidad_mide = "Ventas facturadas mensualmente en millones de pesos corrientes.",
-  rasgo_determinante = "Nivel de ventas y persistencia de choques a 60 días. Cobro diferido exige financiación de cartera al 1.9% mensual si se excede o inmoviliza capital si cae."
+  frecuencia_serie = "mensual"
 )
 
 s2 <- leer_serie(
   ruta = "datos/STLGQT-serie-2.csv",
   nombre_serie = "Precio mayorista del pollo en canal",
   unidad_medida = "pesos por kilogramo",
-  frecuencia_serie = "semanal",
-  cantidad_mide = "Precio mayorista promedio semanal por kg de pollo entero.",
-  rasgo_determinante = "Crecimiento semanal y persistencia a 8 semanas. Contratos fijos sobre 420 t/semana: subprecio genera costo de oportunidad; sobreprecio desplaza clientes."
+  frecuencia_serie = "semanal"
 )
 
 s3 <- leer_serie(
   ruta = "datos/STLGQT-serie-3.csv",
   nombre_serie = "Peso vivo promedio de las aves al sacrificio",
   unidad_medida = "gramos",
-  frecuencia_serie = "semanal",
-  cantidad_mide = "Peso vivo promedio por ave entregada en planta de beneficio.",
-  rasgo_determinante = "Estabilidad del nivel frente al umbral crítico de 2 650 g. Exceder el límite reduce la velocidad de línea 12% y exige turnos extra; recalibrar cuesta $380M."
-)
+  frecuencia_serie = "semanal")
 
 fichas_tecnicas <- rbind(s1$ficha, s2$ficha, s3$ficha)
 print(fichas_tecnicas[, c("Archivo", "Nombre", "Unidad", "Rango_Fechas", "T", "Minimo", "Maximo", "Media")])

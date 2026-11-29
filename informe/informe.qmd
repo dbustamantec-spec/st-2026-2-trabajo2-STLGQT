@@ -27,7 +27,7 @@ Noviembre 29, 2026.
 \newpage
 
 ```{r}
-library(patchwork)
+library(patchwork); library(ggplot2); library(forcats); library(urca)
 ```
 
 ```{r}
@@ -107,3 +107,89 @@ Para la serie 3:
 **Rasgo que pesa en la decisión:** El nivel absoluto del peso respecto del umbral de 2.650 g es lo decisivo: superarlo reduce la productividad y genera costos adicionales, mientras que una recalibración cuesta 380 millones de pesos y requiere planificación con cinco semanas de antelación. Lo que importa no es tanto cuánto cambia, sino si se mantiene por encima del límite crítico.
 
 # Escala y estabilización de la varianza
+
+**Serie 1:**
+
+```{r}
+graficar_serie(fechas = s1$datos$fecha, y = s1$datos$valor, 
+               titulo = s1$ficha$Nombre, unidad = s1$ficha$Unidad)
+```
+
+A partir de la figura se nota un comportamiento de tendencia, donde las ventas mensuales a supermercados aumenta gradualmente conforme pasan los años. Además, no parece haber presencia de estacionalidad.
+
+```{r}
+adn1 <- analisis_dispersion_nivel(y = s1$datos$valor, tam_bloque = 12)
+graficar_dispersion_nivel(adn1, titulo = "Serie 1: Dispersión vs. Nivel")
+```
+
+La línea roja representa como crece la variabilidad a medida que crece el nivel. La pendiente es casi 1, por lo que la desviación de los cambios crece proporcionalmente al nivel de la serie. En la recta, con ventas cerca de 1000 la desviación de los cambios es de unos 28 millones, y con ventas cerca de 3000 es de unos 87 millones:,en ambos casos, alrededor del 2.8 % del nivel. Con $\lambda = 1 − 1.05 = −0.05 \approx 0,$ la transformación sugerida es el logaritmo. Si la variabilidad es proporcional al nivel, los cambios son relativos (porcentuales) y no absolutos, y el logaritmo los vuelve de tamaño constante.
+
+**Serie 2:**
+
+```{r}
+graficar_serie(fechas = s2$datos$fecha, y = s2$datos$valor, 
+               titulo = s2$ficha$Nombre, unidad = s2$ficha$Unidad)
+```
+
+Se puede observar a partir de la serie que hay un comportamiento de tendencia, donde el precio mayorista de pollo aumenta a lo largo de los años. Además, no parece haber presencia de estacionalidad.
+
+```{r}
+adn2 <- analisis_dispersion_nivel(y = s2$datos$valor, tam_bloque = 8)
+graficar_dispersion_nivel(adn2, titulo = "Serie 2: Dispersión vs. Nivel")
+```
+
+Con 23 bloques de 8 semana, la pendiente es de 0.25, la recta es casi plana, por lo que la variabilidad de los cambios semanales casi no dependen del nivel del precio. La evidencia de este gráfico no respalda una transformación para estabilizar la varianza. Apunta a $\lambda$ cercano a 1 (0.75), es decir, trabajar en la escala original. Aun así, es una guía visual, la decisión se debe tomar con el perfil de log-verosimilitud. Relación débil que dificulta una conclusión clara.
+
+**Serie 3:**
+
+```{r}
+graficar_serie(fechas = s3$datos$fecha, y = s3$datos$valor, 
+               titulo = s3$ficha$Nombre, unidad = s3$ficha$Unidad)
+```
+
+La serie del peso vivo al sacrificio tiene un comportamiento creciente a medida que pasan los años, sin aparente estacionalidad.
+
+```{r}
+adn3 <- analisis_dispersion_nivel(y = s3$datos$valor, tam_bloque = 8)
+graficar_dispersion_nivel(adn3, titulo = "Serie 3: Dispersión vs. Nivel")
+```
+
+Con 23 bloques de 8 semana, la pendiente es de 0.13, la recta es casi plana, por lo que la variabilidad de los cambios semanales casi no dependen del nivel del peso. Esté gráfico no aporta evidencia fuerte a favor de ninguna transformación. El $\lambda$ de 0.13 es un valor puntual con mucha incertidumbre. La decisión debe apoyarse en el perfil de log-verosimilitud
+
+**¿Por qué se usa la desviación de la primera diferencia y no la de la serie?:** La desviación estándar de la serie original mezcla variación por tendencia con variación por volatilidad. En una serie no estacionaria con tendencia, la desviación de la serie crece artificialmente con el tiempo, sin reflejar la verdadera relación entre dispersión de los choques y el nivel. La primera diferencia elimina la tendencia, de modo que su desviación captura únicamente la volatilidad de los cambios, permitiendo estimar correctamente el parámetro $\lambda$ de Box-Cox.
+
+## Perfil de log-verosimilitud de \$\\lambda\$
+
+Todas las series tienen valores positivos. El valor de $\lambda$ redondeado a elegir se toma desde los siguientes criterios: $\lambda=0$: logaritmo, $\lambda=1$: no transformación, $\lambda=0.5$: raíz cuadrada.
+
+Para el perfil de verosimilitud de $\lambda$ se necesita un modelo antes de haber identificado el definitivo. Se eligió un ARIMA(0,1,1), la razón es que las tres series muestran un nivel que se desplaza a lo largo del tiempo, por lo que una diferencia es una aproximación razonable a la no estacionariedad en media, también es un modelo parsimonioso, con un solo parámetro, que absorbe la autocorrelación de corto plazo de la serie diferenciada sin imponer una estructura que aún no se ha identificado y es el modelo base habitual para evaluar transformaciones de Box y Cox, y usar el mismo en las tres series hace comparables los tres perfiles.
+
+```{r}
+pl1 <- perfil_lambda(s1$datos$valor)
+lambda1 <- lambda_redondeado(pl1)
+graficar_perfil_lambda(pl1, "Serie 1: Perfil de log-verosimilitud")
+```
+
+El intervalo de confianza de $\lambda$ para la serie 1 contiene al cero, por lo que se concluye como en el punto anterior, la transformación más óptima para estabilizar la varianza es el logaritmo.
+
+```{r}
+pl2 <- perfil_lambda(s2$datos$valor)
+lambda2 <- lambda_redondeado(pl2)
+graficar_perfil_lambda(pl2, "Serie 2: Perfil de log-verosimilitud")
+```
+
+```{r}
+pl3 <- perfil_lambda(s3$datos$valor)
+lambda3 <- lambda_redondeado(pl3)
+graficar_perfil_lambda(pl3, "Serie 3: Perfil de log-verosimilitud")
+```
+
+Con el modelo base ARIMA(0,1,1), la log-verosimilitud perfil de las series 2 y 3 crece de forma monótona con $\lambda$ y alcanza su máximo en el borde de la rejilla, por lo que la estimacón no está identificada. Dado que el gráfico de dispersión contra nivel tampoco indica dependencia fuerte de la variabilidad respecto del nivel y que un $\lambda$ de 2 o más carece de interpretación en la unidad del problema, se elige $\lambda$ = 1 (sin transformación).
+
+**¿Qué representa la serie transformada y que representa su primera diferencia en la unidad del problema?:**
+
+**Serie 1.** Con λ = 0, g(Zₜ) = ln Zₜ es el logaritmo de las ventas mensuales a las cadenas, y ∇g(Zₜ) = ln(Zₜ/Zₜ₋₁) es su tasa de crecimiento mensual. Por tanto, 100 ∇ ln Zₜ aproxima el cambio porcentual de las ventas respecto del mes anterior El crecimiento medio es 1.13 % mensual, con desviación de 3.41 puntos.
+
+**Serie 2.** Con λ = 1, g(Zₜ) = Zₜ − 1 es el precio mayorista semanal desplazado una constante, que no altera la diferencia, ∇Zₜ es el cambio semanal del precio en pesos por kilogramo (media 15.5, desviación 39.7).
+
+**Serie 3.** Con λ = 1, g(Zₜ) = Zₜ − 1 es el peso vivo promedio semanal desplazado una constante, y ∇Zₜ es el cambio semanal del peso promedio en gramos (media 1.5, desviación 17.8).
