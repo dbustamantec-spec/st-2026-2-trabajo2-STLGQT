@@ -653,3 +653,21 @@ tab_c3 <- criterios(e3$ajustes)
 
 tab_c1[, c("Modelo","N_comun","M_params","Sigma2_comun","AIC_curso","SBC_curso")]
 ```
+
+Si nos fijamos en el AIC el modelo con menor valor presentando es el ARIMA(1,1,1), seguido de ARIMA(1,1,0), con una diferencia mínima. Sin embargo, sin solo se mira el SBC el ganador sería el ARIMA(1,1,0) que presenta una diferencia de aproximadamente 3 puntos con el segundo ARIMA(1,1,1). Esta diferencia se da porque el SBC prioriza encontrar el modelo "verdadero" o más parsimonioso. En este caso se elige el modelo más parsimonioso, es decir, ARIMA(1,1,0).
+
+```{r}
+tab_c2[, c("Modelo","N_comun","M_params","Sigma2_comun","AIC_curso","SBC_curso")]
+```
+
+El mejor modelo es el ARIMA(2,1,0), presenta el menor AIC y SBC. El AIC del ganador tiene una diferencia mínima con ARIMA(0,1,3), pero el SBC desempata con una diferencia de aproximadamente 12 puntos.
+
+```{r}
+tab_c3[, c("Modelo","N_comun","M_params","Sigma2_comun","AIC_curso","SBC_curso")]
+```
+
+El mejor modelo es el AR(1), que muestra menor AIC y SBC.
+
+```{r}
+forecast::auto.arima()
+```
