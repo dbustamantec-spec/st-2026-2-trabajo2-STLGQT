@@ -193,3 +193,276 @@ Con el modelo base ARIMA(0,1,1), la log-verosimilitud perfil de las series 2 y 3
 **Serie 2.** Con λ = 1, g(Zₜ) = Zₜ − 1 es el precio mayorista semanal desplazado una constante, que no altera la diferencia, ∇Zₜ es el cambio semanal del precio en pesos por kilogramo (media 15.5, desviación 39.7).
 
 **Serie 3.** Con λ = 1, g(Zₜ) = Zₜ − 1 es el peso vivo promedio semanal desplazado una constante, y ∇Zₜ es el cambio semanal del peso promedio en gramos (media 1.5, desviación 17.8).
+
+```{r}
+# Se aplica la única transformación:
+s1$datos$valor <- log(s1$datos$valor)
+```
+
+# Orden de integración
+
+**Serie 1**:
+
+```{r}
+tabla_varianzas_acf(s1$datos$valor)
+```
+
+```{r}
+g1 <- boxcox_tr(s1$datos$valor, lambda=0)
+t1 <- tabla_varianzas_acf(g1)
+graficar_acf_d(g1, "Serie 1: ACF muestral según el número de diferencias")
+```
+
+Para la serie 1, la varianza de g(Zₜ) = ln Zₜ es 0.315, la de ∇g(Zₜ) es 0.00117 y la de ∇²g(Zₜ) es 0.00149, de modo que la regla de la varianza mínima propone d = 1 por se la varianza menor. La ACF de g(Zₜ) decrece lentamente (r₁ = 0.98), esto es un característica de una serie no estacionaria en media, mientras que la de ∇g(Zₜ) decae rápidamente. Si se aplican 2 diferenncias, la varianza presenta un en aumento en un 28% y el primer rezago da -0.41, esto son indicios de sobrediferenciación. Por tanto, para la serie d = 1 parece lo más óptimo.
+
+**Serie 2**:
+
+```{r}
+tabla_varianzas_acf(s2$datos$valor)
+```
+
+```{r}
+g2 <- boxcox_tr(s2$datos$valor, lambda=1)
+t2 <- tabla_varianzas_acf(g2)
+graficar_acf_d(g2, "Serie 2: ACF muestral según el número de diferencias")
+```
+
+En la serie 2, la ACF de g(Zₜ) decae muy lentamente, lo que indica no estacionariedad en media. La de ∇g(Zₜ) cae rápido, con oscilaciones moderadas de modo que ∇g(Zₜ) ya parece estacionaria. La regla de la varianza mínima apunta a d = 2 (674 frente a 1574 con d = 1), pero esa regla es engañosa cuando r₁ \> 0.5, porque diferenciar un proceso estacionario con autocorrelación positiva alta también reduce la varianza. Como ∇²g(Zₜ) no muestra la huella de sobrediferenciación (r₁ = 0.12, no cercano a −0.5), la ACF y la varianza no bastan por sí solas para decidir entre d = 1 y d = 2. Se propone d = 1 provisionalmente y se decide con las pruebas de Dickey y Fuller más adelantee.
+
+**Serie 3**:
+
+```{r}
+tabla_varianzas_acf(s3$datos$valor)
+```
+
+```{r}
+g3 <- boxcox_tr(s3$datos$valor, lambda=1)
+t3 <- tabla_varianzas_acf(g3)
+graficar_acf_d(g3, "Serie 3: ACF muestral según el número de diferencias")
+```
+
+Para la serie 3, en las ACFS para $g(Z_t)$ se nota un decaimiento lento, indicando un comportamiento no estacionario en media. La regla de la varianza mínima da como propuesta principal el diferenciar una sol vez (317.74). Las ACFS de cuando se aplican 1 y 2 diferencias muestran un comportamiento estacionario en media, sin embargo, con 2 diferencias se ve la huella de sobrediferenciación, el primer rezago está cerca de -0.5 (-0.57), por lo que la mejor opción es d=1.
+
+## Prueba de Dickey-Fuller aumentada
+
+La ecuación de regresión auxiliar con $k$ rezagos (elegidos mediante el criterio AIC o SBC) es:
+
+$\nabla Y_t = \alpha + \beta t + \gamma Y_{t-1} + \sum_{j=1}^{k} \delta_j \nabla Y_{t-j} + a_t$
+
+*(Nota: Si la especificación es `type = "drift"`, se omite* $\beta t$; si es `type = "none"`, se omiten $\alpha$ y $\beta t$).
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \gamma = 0$ (la serie $Y_t$ tiene al menos una raíz unitaria, es decir, es no estacionaria).
+
+    - $H_1: \gamma < 0$ (la serie $Y_t$ no tiene raíz unitaria, es estacionaria alrededor de una tendencia determinista / constante / cero, según la especificación).
+
+2.  **Estadístico de prueba, fórmula y distribución:** El estadístico es el cociente $\tau$ (denominado $\tau_\tau$ con tendencia, $\tau_\mu$ con constante, o $\tau$ sin términos deterministas):
+
+    $\tau = \frac{\hat{\gamma}}{\text{ee}(\hat{\gamma})}$
+
+    Bajo $H_0$, este estadístico no sigue una distribución$t$ de Student, sino la distribución asintótica de Dickey-Fuller, cuyos valores críticos provienen de las tablas para la especificación elegida y tamaño de muestra $T$.
+
+3.  **Región de rechazo (**$\alpha = 0.05$): Como la prueba es de cola izquierda ($H_1: \gamma < 0$), se rechaza $H_0$ si:
+
+    $\tau_{\text{obs}} < \tau_{0.05}$
+
+    donde $\tau_{0.05}$ es el valor crítico al 5% correspondiente a la especificación utilizada.
+
+4.  **Valor observado del estadístico**:
+
+    Estadístico observado: $\tau_{\text{obs}}$ (calculado con $k$ rezagos seleccionados por $\text{[AIC/SBC]}$).
+
+5.  **Decisión:**
+
+    - *Si* $\tau_{\text{obs}} \ge \tau_{0.05}$: **No se rechaza** $H_0$ al nivel de significancia del 5%.
+
+    - *Si* $\tau_{\text{obs}} < \tau_{0.05}$: **Se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie:**
+
+    - *Si no se rechaza* $H_0$ sobre $g(Z_t)$: Existe evidencia estadística de que la serie transformada $g(Z_t)$ posee al menos una raíz unitaria (no es estacionaria en media). Por lo tanto, se requiere aplicar una primera diferencia ($\nabla g(Z_t)$) y repetir el procedimiento secuencial sobre ella.
+
+    - *Si se rechaza* $H_0$ sobre $\nabla g(Z_t)$: Se concluye que la primera diferencia de la serie transformada no contiene raíces unitarias adicionales y es estacionaria en media. En consecuencia, el orden de integración de $g(Z_t)$ es $d = 1$.
+
+**Serie1**:
+
+```{r}
+estrategia_adf(g1, max_lags = 10)
+```
+
+- **Hipótesis nula y alterna:**
+
+  - $H_0: \gamma = 0$ (la serie transformada $g(Z_t)$ tiene al menos una raíz unitaria, es decir, es no estacionaria).
+
+  - $H_1: \gamma < 0$ (la serie $g(Z_t)$ no tiene raíz unitaria y es estacionaria alrededor de una tendencia determinística).
+
+- **Estadístico de prueba, fórmula y distribución:** El estadístico de prueba es el cociente $\tau_\tau = \frac{\hat{\gamma}}{\text{ee}(\hat{\gamma})}$, el cual bajo $H_0$ sigue la distribución asintótica de Dickey-Fuller para el modelo con constante y tendencia determinística, cuyos valores críticos provienen de las tablas de Fuller (1976) / MacKinnon (1996) para $T = 153$.
+
+- **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\tau_{\text{obs}} < -3.43$.
+
+- **Valor observado del estadístico:** \tau_{\text{obs}} = -1.12$, obtenido con $k = 1$ rezago elegido por el criterio AIC (el valor $p$ exacto no se reporta directamente al emplear los valores críticos tabulados de Dickey-Fuller).
+
+- **Decisión:** Como $-1.12 \ge -3.43$, **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+- **Lectura en términos de la serie:** Existe evidencia estadística de que la serie transformada $g(Z_t)$ de las ventas mensuales de pollo en canal a cadenas de supermercados posee al menos una raíz unitaria y, por lo tanto, no es estacionaria en media. En consecuencia, se aplica una primera diferencia ($\nabla g(Z_t)$) y se repite el procedimiento sobre ella.
+
+Etapa 2: ADF sobre la primera diferencia
+
+- **Hipótesis nula y alterna:**
+
+  - $H_0: \gamma = 0$ (la serie diferenciada $\nabla g(Z_t)$ tiene raíz unitaria).
+
+  - $H_1: \gamma < 0$ (la serie diferenciada $\nabla g(Z_t)$ es estacionaria alrededor de una media constante $\mu$).
+
+- **Estadístico de prueba, fórmula y distribución:** El estadístico de prueba es $\tau_\mu = \frac{\hat{\gamma}}{\text{ee}(\hat{\gamma})}$, que bajo $H_0$ sigue la distribución asintótica de Dickey-Fuller para el modelo con constante, con valores críticos provenientes de las tablas de Fuller (1976) / MacKinnon (1996) para $T - 1 = 152$.
+
+- **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\tau_{\text{obs}} < -2.88$.
+
+- **Valor observado del estadístico** :$\tau_{\text{obs}} = -6.10$, obtenido con $k = 1$ rezago seleccionado mediante el criterio AIC.
+
+- **Decisión:** Como $-6.10 < -2.88$, **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+- **Lectura en términos de la serie:** Se concluye que la primera diferencia de la serie transformada ($\nabla g(Z_t)$) no contiene raíces unitarias adicionales y es estacionaria en media. Por lo tanto, el orden de integración de $g(Z_t)$ para las ventas mensuales de pollo en canal a cadenas de supermercados es $d = 1$
+
+**Serie 2**:
+
+```{r}
+estrategia_adf(g2, max_lags = 10)
+```
+
+- **Hipótesis nula y alterna:**
+
+  - $H_0: \gamma = 0$ (la serie transformada $g(Z_t)$ tiene al menos una raíz unitaria, es decir, es no estacionaria).
+
+  - $H_1: \gamma < 0$ (la serie $g(Z_t)$ no tiene raíz unitaria y es estacionaria alrededor de una tendencia determinística).
+
+- **Estadístico de prueba, fórmula y distribución:** El estadístico de prueba es el cociente $\tau_\tau = \frac{\hat{\gamma}}{\text{ee}(\hat{\gamma})}$, el cual bajo $H_0$ sigue la distribución asintótica de Dickey-Fuller para el modelo con constante y tendencia determinística para $T = 184$.
+
+- **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\tau_{\text{obs}} < -3.43$.
+
+- **Valor observado del estadístico**:$\tau_{\text{obs}} = -0.32$, obtenido con $k = 7$ rezagos elegidos por el criterio AIC.
+
+- **Decisión:** Como $-0.32 \ge -3.43$, **no se rechaza** $H_0$ al nivel de significancia del 5%.
+
+- **Lectura en términos de la serie:** Existe evidencia estadística de que la serie transformada $g(Z_t)$ del precio mayorista del pollo en canal posee al menos una raíz unitaria y, por tanto, no es estacionaria en media. En consecuencia, se procede a aplicar una primera diferencia ($\nabla g(Z_t)$) y a repetir la prueba sobre ella.
+
+Etapa 2: ADF sobre la primera diferencia
+
+- **Hipótesis nula y alterna:**
+
+  - $H_0: \gamma = 0$ (la serie diferenciada $\nabla g(Z_t)$ tiene raíz unitaria).
+
+  - $H_1: \gamma < 0$ (la serie diferenciada $\nabla g(Z_t)$ es estacionaria alrededor de una media constante $\mu$).
+
+- **Estadístico de prueba, fórmula y distribución:** El estadístico de prueba es $\tau_\mu = \frac{\hat{\gamma}}{\text{ee}(\hat{\gamma})}$, que bajo $H_0$ sigue la distribución asintótica de Dickey-Fuller para el modelo con constante, con valores críticos provenientes de las tablas de Fuller (1976) / MacKinnon (1996) para $T - 1 = 183$.
+
+- **Región de rechazo (**$\alpha = 0.05$): Se rechaza $H_0$ si $\tau_{\text{obs}} < -2.88$.
+
+- **Valor observado del estadístico**:$\tau_{\text{obs}} = -5.65$, obtenido con $k = 1$ rezago seleccionado mediante el criterio AIC.
+
+- **Decisión:** Como $-5.65 < -2.88$, **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+- **Lectura en términos de la serie:** Se concluye que la primera diferencia de la serie transformada ($\nabla g(Z_t)$) no contiene raíces unitarias adicionales y es estacionaria en media. Por lo tanto, el orden de integración de $g(Z_t)$ para el precio mayorista del pollo en canal es $d = 1$.
+
+**Serie 3**:
+
+```{r}
+estrategia_adf(g3, max_lags = 10)
+```
+
+- **Hipótesis nula y alterna:** $H_0: \gamma = 0$ (la serie transformada $g(Z_t)$ tiene raíz unitaria) frente a $H_1: \gamma < 0$ ($g(Z_t)$ es estacionaria alrededor de una tendencia lineal determinista), en la ecuación $\nabla g(Z_t) = \alpha + \beta t + \gamma g(Z_{t-1}) + \sum_{j=1}^{4} \delta_j \nabla g(Z_{t-j}) + a_t$.
+
+- **Estadístico de prueba, fórmula y distribución:** $\tau_\tau = \frac{\hat{\gamma}}{\text{ee}(\hat{\gamma})}$, que bajo $H_0$ sigue la distribución asintótica de Dickey-Fuller para el modelo con constante y tendencia (valores críticos de las tablas de Fuller / MacKinnon para $T = 166$).
+
+- **Región de rechazo al 5%:** Se rechaza $H_0$ si $\tau_{\text{obs}} < -3.43$.
+
+- **Valor observado del estadístico:** $\tau_{\text{obs}} = -3.9$ (obtenido con $k = 4$ rezagos seleccionados mediante el criterio AIC.
+
+- **Decisión:** Como $-3.9 < -3.43$, se rechaza $H_0$ al nivel de significancia del 5%.
+
+- **Lectura en términos de la serie:** Existe evidencia estadística de que la serie transformada $g(Z_t)$ del peso vivo promedio de las aves al sacrificio no presenta raíz unitaria, sino que es estacionaria alrededor de una tendencia determinística (una recta), por lo cual no requiere diferenciación ($d = 0$).
+
+Se concluye que la serie 3 es estacionaria alrededor de una recta, si se quita esa recta se hace de la siguiente forma:
+
+Se ajusta por mínimos cuadrados g(Zₜ) = β₀ + β₁t + Wₜ y se trabaja con el residuo Wₜ, que es la serie estacionaria.
+
+β̂₀ ≈ 2276.3 g y β̂₁ ≈ 1.63 g por semana (e.e. 0.027).
+
+Wₜ tiene varianza 273.6 (desviación de 16.5 g) y autocorrelación moderada: ρ̂₁ = 0.41, ρ̂₂ = 0.14, y luego valores pequeños.
+
+Esa regresión sirve para identificar. En la estimación fina la recta y el ARMA se ajustan juntos por máxima verosimilitud. Los errores estándar de la regresión por MCO no son válidos si Wₜ está autocorrelacionado. Por eso el t = 60.7 de β̂₁ sirve solo como indicio de que la recta pesa mucho.
+
+**¿Qué pasa si en lugar de eso se diferencia?**
+
+Al diferenciar: ∇g(Zₜ) = β₁ + ∇Wₜ = β₁ + Wₜ − Wₜ₋₁ la recta se convierte en constante. La media de la diferencia, 1.50, es el β₁ (1.63) ya sin tiempo. Se introduce una raíz unitaria en la parte de promedio móvil. Wₜ − Wₜ₋₁ equivale a aplicar el factor (1 − B) a un proceso que ya era estacionario. Es una sobrediferenciación: el modelo resultante tiene una raíz de θ(B) exactamente en 1, no es invertible, y la estimación se vuelve problemática. También, se infla la varianza y aparece autocorrelación negativa.
+
+```{r}
+w1 <- diferenciar_serie(g1, d = 1)
+prueba_constante_theta0(w1)
+```
+
+### Prueba $t$ para la constante $\theta_0$ de la Serie 1 ($W_t = \nabla g(Z_t)$)
+
+1.  **Hipótesis nula y alterna:**
+
+    - $H_0: \mu_W = 0$ (o $\theta_0 = 0$; el modelo ARIMA para $g(Z_t)$ no requiere término constante o deriva determinista).
+
+    - $H_1: \mu_W \neq 0$ (o $\theta_0 \neq 0$; el modelo ARIMA requiere incluir constante $\theta_0$).
+
+2.  **Estadístico de prueba, fórmula y distribución:**
+
+    $t = \frac{\bar{W}}{S_{\bar{W}}}$
+
+    donde $\bar{W}$ es la media muestral de $W_t = \nabla g(Z_t)$ y $S_{\bar{W}}$ es el error estándar de la media corregido por autocorrelación (calculado a partir de las autocorrelaciones muestrales $r_k$). Bajo $H_0$, el estadístico sigue aproximadamente una distribución $t$ de Student con $\text{gl} = N - 1 = 152 - 1 = 151$ grados de libertad (siendo $N = 152$ el número de observaciones de la serie diferenciada).
+
+3.  **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > t_{0.025,\, 151} = 1.98$.
+
+4.  **Valor observado del estadístico y valor** $p$: Con $\bar{W} = 0.001616$ y $S_{\bar{W}} = 0.000604$, se obtiene:
+
+    - $t_{\text{obs}} = 2.67$
+
+    - $\text{valor } p = 0.00834$
+
+5.  **Decisión:** Como $\vert{}2.672959\vert{} > 1.975799$ (y $p = 0.0083 < 0.05$), **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+6.  **Lectura en términos de la serie y en la unidad del problema:**
+
+    - **Decisión de modelado:** Existe evidencia estadística de que la media de la serie diferenciada $W_t = \nabla g(Z_t)$ es significativamente distinta de cero, por lo que **el modelo ARIMA debe incluir la constante** $\theta_0$ (término de deriva).
+
+    - **Interpretación en la unidad del problema:** Una media muestral de $\bar{W} \approx 0.001616$ implica que las ventas mensuales de pollo en canal a cadenas de supermercados presentan una tendencia de crecimiento determinista (deriva) promedio aproximada de $0.16\%$ mensual, equivalente a cerca de $1.96\%$ anual, independientemente de los choques aleatorios.
+
+```{r}
+w2 <- diferenciar_serie(g2, d = 1)
+prueba_constante_theta0(w2)
+```
+
+- **Hipótesis nula y alterna:**
+
+  - $H_0: \mu_W = 0$ (o $\theta_0 = 0$; el modelo ARIMA para $Z_t$ no requiere término constante o deriva determinista).
+
+  - $H_1: \mu_W \neq 0$ (o $\theta_0 \neq 0$; el modelo ARIMA requiere incluir constante $\theta_0$).
+
+- **Estadístico de prueba, fórmula y distribución:**
+
+  $t = \frac{\bar{W}}{S_{\bar{W}}}$
+
+  donde $\bar{W}$ es la media muestral de $W_t = \nabla Z_t$ y $S_{\bar{W}}$ es el error estándar de la media corregido por autocorrelación. Bajo $H_0$, el estadístico sigue aproximadamente una distribución $t$ de Student con $\text{gl} = N - 1 = 183 - 1 = 182$ grados de libertad (siendo $N = 183$ el número de observaciones de la serie diferenciada).
+
+- **Región de rechazo (**$\alpha = 0.05$, prueba bilateral): Se rechaza $H_0$ si $\vert{}t_{\text{obs}}\vert{} > t_{0.025,\, 182} = 1.973$.
+
+- **Valor observado del estadístico y valor** $p$: Con $\bar{W} = 15.50273$ y $S_{\bar{W}} = 5.312907$, se obtiene:
+
+  - $t_{\text{obs}} = 2.918$
+
+  - $\text{valor } p = 0.00397$
+
+- **Decisión:** Como $\vert{}2.918\vert{} > 1.973$ (y $p = 0.00397 < 0.05$), **se rechaza** $H_0$ al nivel de significancia del 5%.
+
+- **Lectura en términos de la serie y en la unidad del problema:**
+
+  - **Decisión de modelado:** Existe evidencia estadística de que la media de la primera diferencia $W_t = \nabla Z_t$ es significativamente distinta de cero, por lo que **el modelo ARIMA debe incluir la constante** $\theta_0$ (término de deriva).
+
+  - **Interpretación en la unidad del problema:** Al trabajar en la escala original ($g(Z_t) = Z_t$), la media muestral $\bar{W} \approx 15.50$ indica que el precio mayorista promedio del pollo en canal presenta una tendencia determinista (deriva) de crecimiento sostenido de aproximadamente $15.50$ pesos por kilogramo cada semana (alrededor de $62$ pesos/kg al mes), independientemente de las fluctuaciones aleatorias de corto plazo
+
+# Identificación

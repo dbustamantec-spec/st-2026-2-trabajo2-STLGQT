@@ -1,4 +1,5 @@
 # Diferenciación:
+library(ggplot2)
 diferenciar_serie <- function(y, d = 1) {
   if (d == 0) return(y)
   return(diff(y, differences = d))
@@ -21,7 +22,7 @@ tabla_varianzas_acf <- function(z, max_lag = 10) {
     stringsAsFactors = FALSE
   )
   
-  return(list(resumen = res, acf_d0 = acf0, acf_d1 = acf1, acf_d2 = acf2))
+  return((resumen = res))
 }
 
 # Prueba de Dickey-Fuller Aumentada propia en R base (para bono de implementación):
@@ -144,4 +145,43 @@ prueba_constante_theta0 <- function(diff_y, max_lag = NULL){
     p_valor  = p_val,
     decision = decision
   ))
+}
+
+
+graficar_acf_d <- function(z, titulo, max_lag = 20) {
+  etiquetas <- c("g(Z)", "∇g(Z)", "∇²g(Z)")
+  piezas <- lapply(0:2, function(d) {
+    w <- if (d == 0) z else diff(z, differences = d)
+    a <- stats::acf(w, lag.max = max_lag, plot = FALSE)
+    data.frame(rezago = as.numeric(a$lag[-1]), acf = as.numeric(a$acf[-1]),
+               banda = qnorm(0.975) / sqrt(length(w)),
+               d = etiquetas[d + 1])
+  })
+  df <- do.call(rbind, piezas)
+  df$d <- factor(df$d, levels = etiquetas)
+  ggplot(df, aes(rezago, acf)) +
+    geom_segment(aes(xend = rezago, yend = 0)) +
+    geom_hline(aes(yintercept =  banda), linetype = "dashed", colour = "blue") +
+    geom_hline(aes(yintercept = -banda), linetype = "dashed", colour = "blue") +
+    geom_hline(yintercept = 0) +
+    facet_wrap(~ d, nrow = 1) +
+    labs(title = titulo, x = "Rezago", y = "ACF muestral") +
+    theme_minimal()
+}
+
+
+estrategia_adf <- function(g, criterio = "AIC", max_lags = NULL) {
+  pasos <- list(list(z = g,                      tp = "trend", lab = "g(Z)"),
+                list(z = diff(g),                tp = "drift", lab = "∇g(Z)"),
+                list(z = diff(g, differences = 2), tp = "none",  lab = "∇²g(Z)"))
+  filas <- list()
+  for (p in pasos) {
+    r <- prueba_adf_propia(p$z, p$tp, max_lags = max_lags, criterio = criterio)
+    rechaza <- r$tau_obs < r$cval_5_aprox
+    filas[[length(filas) + 1]] <- data.frame(
+      Serie = p$lab, Especificacion = p$tp, Criterio = criterio, Rezagos = r$rezagos,
+      tau = r$tau_obs, VC_5pct = r$cval_5_aprox, Rechaza = rechaza)
+    if (rechaza) break          # estrategia secuencial: se detiene al rechazar
+  }
+  do.call(rbind, filas)
 }
