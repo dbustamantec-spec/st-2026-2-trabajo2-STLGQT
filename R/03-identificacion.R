@@ -1,4 +1,5 @@
 # Cálculo de ACF y PACF muestrales con bandas (ruido blanco y Bartlett):
+library(ggplot2)
 calcular_acf_pacf <- function(w, max_lag = 15){
   n <- length(w)
   banda_rb <- 1.96 / sqrt(n)
@@ -94,4 +95,24 @@ calcular_eacf <- function(w, ar_max = 5, ma_max = 5){
     return(eacf_propia(w, ar_max, ma_max))
   }
   return(TSA::eacf(w, ar.max = ar_max, ma.max = ma_max))
+}
+
+graficar_acf_pacf <- function(w, titulo, max_lag = 20) {
+  d <- calcular_acf_pacf(w, max_lag)
+  acf_df  <- data.frame(Rezago = d$Lag, valor = d$ACF,  panel = "ACF muestral",
+                        rb = d$Banda_RB, bart = d$Banda_Bartlett)
+  pacf_df <- data.frame(Rezago = d$Lag, valor = d$PACF, panel = "PACF muestral",
+                        rb = d$Banda_RB, bart = NA_real_)
+  df <- rbind(acf_df, pacf_df)
+  df$panel <- factor(df$panel, levels = c("ACF muestral", "PACF muestral"))
+  ggplot(df, aes(Rezago, valor)) +
+    geom_hline(yintercept = 0) +
+    geom_segment(aes(xend = Rezago, yend = 0)) +
+    geom_hline(aes(yintercept =  rb), linetype = "dashed", colour = "blue") +
+    geom_hline(aes(yintercept = -rb), linetype = "dashed", colour = "blue") +
+    geom_step(aes(y =  bart), colour = "red", na.rm = TRUE) +
+    geom_step(aes(y = -bart), colour = "red", na.rm = TRUE) +
+    facet_wrap(~ panel, nrow = 1) +
+    labs(title = titulo, x = "Rezago", y = NULL) +
+    theme_minimal()
 }
